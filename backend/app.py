@@ -16,6 +16,8 @@ localhost only (fine for local dev).
 """
 
 import os
+import threading
+import time
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
@@ -56,16 +58,20 @@ db.init_db()
 # tier) every wake-up is a start, so stats stay current without a scheduler.
 STALE_AFTER_HOURS = float(os.environ.get("STALE_AFTER_HOURS", "12"))
 
+_refresh_lock = threading.Lock()
+_last_stale_check = float("-inf")
+# A visit checks the snapshot age at most this often (seconds), so busy
+# traffic costs one cheap DB query every few minutes, not one per request.
+STALE_CHECK_EVERY = 600
 
-def _refresh_if_stale():
+
+def _snapshot_if_stale():
+    """Take a stats snapshot if the newest one is older than STALE_AFTER_HOURS.
+    The lock stops a startup refresh and a visit-triggered one overlapping."""
     from datetime import datetime, timedelta, timezone
 
-    from . import usage
-
-    if not usage.live_apis():
-        print("Live API calls off on this machine: serving saved data only.")
+    if not _refresh_lock.acquire(blocking=False):
         return
-
     try:
         conn = db.connect()
         row = conn.execute(
@@ -77,9 +83,21 @@ def _refresh_if_stale():
         last = row["last"] if row else None
         if not last or datetime.now(timezone.utc) - datetime.fromisoformat(last) >= timedelta(hours=STALE_AFTER_HOURS):
             refresh.refresh_week()
-            print("Startup refresh: stats snapshot taken.")
+            print("Stale stats: snapshot taken.")
     except Exception as e:  # noqa: BLE001 - never block startup on a fetch problem
-        print(f"Startup refresh skipped: {type(e).__name__}")
+        print(f"Stats refresh skipped: {type(e).__name__}")
+    finally:
+        _refresh_lock.release()
+
+
+def _refresh_if_stale():
+    from . import usage
+
+    if not usage.live_apis():
+        print("Live API calls off on this machine: serving saved data only.")
+        return
+
+    _snapshot_if_stale()
     # Warm the chart caches (YouTube/Instagram/Spotify) so the first visitor
     # to a profile doesn't wait on those APIs. Only on the host (Render sets
     # RENDER): locally, --reload restarts would burn Meta's small hourly quota.
@@ -93,10 +111,22 @@ def _refresh_if_stale():
         print(f"Startup chart warm-up skipped: {type(e).__name__}")
 
 
+def _refresh_on_visit():
+    """The server only restarts when the host puts it to sleep, and a site
+    that keeps getting visits may never sleep. So visits also check the
+    snapshot age (throttled) and refresh in the background when it's stale."""
+    global _last_stale_check
+    from . import usage
+
+    now = time.monotonic()
+    if now - _last_stale_check < STALE_CHECK_EVERY or not usage.live_apis():
+        return
+    _last_stale_check = now
+    threading.Thread(target=_snapshot_if_stale, daemon=True).start()
+
+
 @app.on_event("startup")
 def _startup_refresh():
-    import threading
-
     # Run in the background so the site starts serving immediately.
     threading.Thread(target=_refresh_if_stale, daemon=True).start()
 
@@ -108,6 +138,7 @@ def index():
 
 @app.get("/api/artists")
 def api_artists(week: Optional[str] = None):
+    _refresh_on_visit()
     week_of = None if (week in (None, "", "latest")) else week
     return {
         "week_of": week_of or db.latest_week(),

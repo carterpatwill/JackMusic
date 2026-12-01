@@ -51,7 +51,7 @@ ARTISTS = [
         "tag": 'Indie',
         "tag_color": "#1F4024",
         "tag_bg": "rgba(31,64,36,0.14)",
-        "bio": 'Indie artist/producer. His DIY content meshes really well with the indie style. He could benefit from a more traditional rollout and music video production.',
+        "bio": 'Indie artist/producer. His DIY content meshes really well with his alternative sound.',
         "spotify_id": "1nOfF92GHnAwizqtGPO7pl",
         "youtube_url": "https://www.youtube.com/channel/UCXmQSo_dPl1sPPycoDrWzJw",
         "instagram_url": "https://www.instagram.com/lostcoop/",

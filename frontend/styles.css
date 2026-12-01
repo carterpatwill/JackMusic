@@ -212,7 +212,7 @@ a:hover { opacity: 0.8; }
 .name-link { color: inherit; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 0% 3px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size .2s ease; }
 .name-link:hover, .name-link:focus-visible { opacity: 1; background-size: 100% 3px; }
 
-.see-prev { display: inline-flex; align-items: center; margin-top: 32px; font-size: 16px; font-weight: 700; color: var(--accent); }
+.see-prev { display: inline-flex; align-items: center; margin-top: 32px; font-size: 19px; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 
 /* Criteria */
 .criteria-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px; }

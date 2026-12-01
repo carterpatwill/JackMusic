@@ -180,7 +180,7 @@ function featuredCard(a) {
   return `
     <div class="feat">
       <div class="feat-head">
-        <span class="feat-eyebrow">★ Featured Pick · This week's top pick</span>
+        <span class="feat-eyebrow">★ Featured Pick</span>
         <div class="feat-title">
           <h3 class="feat-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
           ${profileButton(a)}

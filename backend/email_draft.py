@@ -134,7 +134,7 @@ class Email:
                                  f'border-radius:16px 16px 0 0;">&nbsp;</td></tr>')
         pick = (f'<td align="right" style="vertical-align:middle;"><span style="display:inline-block;background:{GOLD};'
                 f'color:{DEEP};font-family:{FONT};font-size:11px;font-weight:bold;letter-spacing:.12em;'
-                f'padding:6px 12px;border-radius:999px;">★ TOP PICK</span></td>') if featured else ""
+                f'padding:6px 12px;border-radius:999px;">★ FEATURED PICK</span></td>') if featured else ""
         name_w, name_h = a["_name_size"]
         profile = esc(self.url(a["profile_href"]))
         photo = ""

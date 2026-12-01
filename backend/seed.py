@@ -34,7 +34,7 @@ ARTISTS = [
         "tag": 'Experimental R&B',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Experimental R&B with really unique songwriting. Kid Apollo's album rollout for “I Let the Sun Back In” has been incredible, and the visuals are the standout. He's this week's top pick, and worth your investment!",
+        "bio": "Experimental R&B with really unique songwriting. Kid Apollo's album rollout for “I Let the Sun Back In” has been incredible, and the visuals are the standout. He's this week's featured pick, and worth your investment!",
         "spotify_id": "13aNIXsYtPJ8kUmv9VgU7u",
         "youtube_url": "https://www.youtube.com/channel/UCF1pT37_mDwA7d76KKyY3sg",
         "instagram_url": "https://www.instagram.com/kidapollo/",

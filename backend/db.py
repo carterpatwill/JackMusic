@@ -326,6 +326,11 @@ def get_artists_for_week(week_of=None):
                 current["youtube_views"] if current else None,
                 previous["youtube_views"] if previous else None,
             ),
+            "instagram_followers": current["instagram_followers"] if current else None,
+            "ig_followers_trend_pct": _pct_change(
+                current["instagram_followers"] if current else None,
+                previous["instagram_followers"] if previous else None,
+            ),
             "has_youtube_data": bool(current and current["youtube_views"] is not None),
             "has_data": current is not None,
             "has_trend": previous is not None,

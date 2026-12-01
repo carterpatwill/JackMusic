@@ -72,7 +72,17 @@ const REELS = {
   doov: "https://www.instagram.com/reel/DZvQyjfJ3kz/embed",
   themba: "https://www.instagram.com/p/DaTKS-GJCSZ/embed",
   tomb: "https://www.instagram.com/p/DeuiFUdOnul/embed",
+  kadockartel: "https://www.instagram.com/reel/DYpubw5AWF8/embed",
+  "lost-coop": "https://www.instagram.com/p/DdaQPxsRY90/embed",
+  "kid-apollo": "https://www.instagram.com/p/DeZracvotyx/embed",
+  heartbleeder: "https://www.instagram.com/reel/DerNrWiiqFO/embed",
+  "scotty-apex": "https://www.instagram.com/reel/DfKp7pyh2oa/embed",
 };
+
+// Not usable here: Instagram blocks these from playing on other sites (it
+// shows only a "Watch on Instagram" button): scotty-apex reel/DAbkYRcSH3Y and
+// reel/Df74ZsevAfV; heartbleeder reel/Der16ZPiXvN and reel/DdvvFWTKKF_.
+// Test a new link's /embed/ page before using it.
 
 // Some reels render taller inside Instagram's player; give them their full
 // height so Instagram's own sound on/off button isn't cropped off.
@@ -114,35 +124,73 @@ function buttons(a) {
 
 function textLinks(a, full) {
   const bits = [];
-  if (a.profile_href) bits.push(`<a href="${esc(a.profile_href)}">Full profile →</a>`);
   if (a.spotify_url) bits.push(`<a href="#" class="disco" data-slug="${esc(a.slug)}" data-name="${esc(a.name)}">Discography →</a>`);
   if (full && a.has_youtube) bits.push(`<a href="${esc(a.youtube_url)}" target="_blank" rel="noopener">YouTube →</a>`);
   if (full && a.instagram_url) bits.push(`<a href="${esc(a.instagram_url)}" target="_blank" rel="noopener">Instagram →</a>`);
   return `<div class="text-links">${bits.join("")}</div>`;
 }
 
-// The artist's name is itself a link to their full profile (the
-// "Full profile →" link stays too).
+// The artist's name is itself a link to their full profile (so is the
+// big "Full profile" button next to it).
 function nameLink(a) {
   return a.profile_href
     ? `<a class="name-link" href="${esc(a.profile_href)}" title="${esc(a.name)}'s full profile">${esc(a.name)}</a>`
     : esc(a.name);
 }
 
+// The big "Full profile" button next to each name: getting people to the
+// full profiles is the main goal of the homepage cards.
+function profileButton(a) {
+  return a.profile_href
+    ? `<a class="profile-btn" href="${esc(a.profile_href)}">Full profile <span aria-hidden="true">→</span></a>`
+    : "";
+}
+
+// A few real numbers on each card, linking to the profile's charts.
+// Plain type, no pills: big number, small label. Nothing shows until the
+// artist has a saved snapshot.
+function statsRow(a) {
+  const s = a.stats || {};
+  const items = [];
+  if (s.youtube_views != null) items.push([fmt(s.youtube_views), "YouTube views"]);
+  if (s.instagram_followers != null) items.push([fmt(s.instagram_followers), "IG followers"]);
+  const pct = s.views_trend_pct;
+  if (s.has_youtube_data && pct != null) {
+    items.push([`${pct > 0 ? "↑ +" : pct < 0 ? "↓ " : ""}${pct}%`, "this week", pct > 0 ? "up" : ""]);
+  } else if (s.ig_followers_trend_pct != null) {
+    const p = s.ig_followers_trend_pct;
+    items.push([`${p > 0 ? "↑ +" : p < 0 ? "↓ " : ""}${p}%`, "followers this week", p > 0 ? "up" : ""]);
+  }
+  if (!items.length) return "";
+  const cells = items.map(([v, k, cls]) => `<span class="card-stat${cls ? " " + cls : ""}"><b>${esc(v)}</b><small>${esc(k)}</small></span>`).join("");
+  const href = a.profile_href ? `${a.profile_href}#explore-data` : "";
+  return href
+    ? `<a class="card-stats" href="${esc(href)}">${cells}<span class="see-data">See the data →</span></a>`
+    : `<div class="card-stats">${cells}</div>`;
+}
+
+// The blurb is a link to the full profile too, ending in "Read more".
+function bioLink(a, cls) {
+  if (!a.bio) return "";
+  if (!a.profile_href) return `<p class="${cls}">${esc(a.bio)}</p>`;
+  return `<p class="${cls}"><a class="bio-link" href="${esc(a.profile_href)}">${esc(a.bio)} <span class="read-more">Read more →</span></a></p>`;
+}
+
 function featuredCard(a) {
-  const hint = REELS[a.slug] ? "Press play on the reel" : "Press play to hear them";
   return `
     <div class="feat">
       <div class="feat-head">
         <span class="feat-eyebrow">★ Featured Pick · This week's top pick</span>
-        <h3 class="feat-name" style="font-family:${a.title_font};">${nameLink(a)}</h3>
+        <div class="feat-title">
+          <h3 class="feat-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
+          ${profileButton(a)}
+        </div>
       </div>
       <div class="feat-reel">${reel(a)}</div>
       <div class="feat-info">
         ${genreLabel(a)}
-        ${trendText(a.stats)}
-        ${a.bio ? `<p class="feat-bio">${esc(a.bio)}</p>` : ""}
-        <p class="play-hint"><span>◀</span> ${hint}</p>
+        ${statsRow(a)}
+        ${bioLink(a, "feat-bio")}
         ${buttons(a)}
         ${textLinks(a, true)}
       </div>
@@ -152,12 +200,15 @@ function featuredCard(a) {
 function gridCard(a) {
   return `
     <div class="reel-card">
-      <h3 class="reel-name" style="font-family:${a.title_font};">${nameLink(a)}</h3>
+      <div class="reel-head">
+        <h3 class="reel-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
+        ${profileButton(a)}
+      </div>
       ${reel(a)}
       <div class="reel-info">
         ${genreLabel(a)}
-        ${trendText(a.stats)}
-        ${a.bio ? `<p class="reel-bio">${esc(a.bio)}</p>` : ""}
+        ${statsRow(a)}
+        ${bioLink(a, "reel-bio")}
         ${buttons(a)}
         ${textLinks(a, false)}
       </div>

@@ -324,3 +324,51 @@ a:hover { opacity: 0.8; }
 .feat .genre-label i, .card-dark .genre-label i { background: #2EB91F !important; }
 .feat-eyebrow { color: #2EB91F; }
 ::selection { background: #BFE3B4; }
+
+/* "Full profile" next to each artist's name (homepage cards): plain text,
+   underlined, no button shape, so it reads as part of the type. */
+.profile-btn { display: inline-flex; align-items: baseline; gap: 6px; flex: 0 0 auto; font-family: 'Archivo', system-ui, sans-serif; font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.profile-btn:hover { opacity: 1; text-decoration-color: var(--green-deep); }
+.profile-btn span { display: inline-block; text-decoration: none; transition: transform .15s ease; }
+.profile-btn:hover span { transform: translateX(4px); }
+.feat-title { display: flex; align-items: baseline; gap: 10px 26px; flex-wrap: wrap; }
+.feat .profile-btn { font-size: 19px; color: #FFFFFF; }
+.feat .profile-btn:hover { text-decoration-color: #2EB91F; }
+.reel-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px 14px; border-bottom: 1px solid var(--line); }
+.reel-head .reel-name { padding: 0; border-bottom: none; }
+
+/* Card blurbs link to the full profile and end in "Read more". */
+.bio-link { color: inherit; }
+.bio-link:hover { opacity: 1; }
+.read-more { font-weight: 700; color: var(--ink); white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.feat .read-more { color: #FFFFFF; }
+.bio-link:hover .read-more { text-decoration-color: var(--green-deep); }
+.feat .bio-link:hover .read-more { text-decoration-color: #2EB91F; }
+
+/* Stats row on the homepage cards: links to the profile's charts. */
+.card-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 22px; color: inherit; padding: 2px 0; }
+.card-stats:hover { opacity: 1; }
+.card-stat { display: flex; flex-direction: column; gap: 2px; }
+.card-stat b { font-family: 'Archivo Black', sans-serif; font-size: 20px; line-height: 1.1; font-weight: 400; color: var(--ink); }
+.card-stat small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.see-data { flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.card-stats:hover .see-data { text-decoration-color: var(--green-deep); }
+.feat .card-stat b, .feat .see-data { color: #FFFFFF; }
+.feat .card-stat small { color: #B8B8B8; }
+.feat .card-stats:hover .see-data { text-decoration-color: #2EB91F; }
+
+/* Stats sizing: smaller on the narrow cards (all three fit on one line),
+   bigger and set apart with rules on the dark Top Pick card so they don't
+   blend into the blurb. A rising number is green. */
+.reel-card .card-stats { gap: 6px 16px; }
+.reel-card .card-stat b { font-size: 16px; }
+.reel-card .card-stat small { font-size: 10px; letter-spacing: 0.06em; }
+.card-stat.up b { color: var(--green-deep); }
+.feat .card-stats { gap: 10px 32px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.18); border-bottom: 1px solid rgba(255,255,255,0.18); }
+.feat .card-stat b { font-size: 28px; }
+.feat .card-stat small { font-size: 11px; color: #C8C8C8; }
+.feat .card-stat.up b { color: #2EB91F; }
+.feat .see-data { margin-top: 4px; }
+.card-stats { align-self: stretch; }
+.reel-card .card-stats { gap: 6px 14px; }
+.reel-card .card-stat small { letter-spacing: 0.04em; }

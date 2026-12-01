@@ -41,16 +41,22 @@ HEAVY = "'Arial Black', Arial, Helvetica, sans-serif"
 
 # The intro under the header. Write your own each week, one string per
 # paragraph. The last one is shown big, as the pull quote.
+# Leave SUBJECT empty to build it from the Top Pick's name.
+SUBJECT = "Week 002: This week's 5: Kid Apollo + 4 more"
 INTRO = [
-    "Welcome to the first weekly release of Quigley Discovery. I'm super "
-    "excited to share the first five artists with you for the week of "
-    "November 23, 2026.",
+    "Welcome back to Quigley Discovery. Here are this week's five artists "
+    "for the week of November 30, 2026.",
     "The goal of Quigley Discovery is to showcase artists who raise the bar "
     "and are on track to break through to the next level. Each week, I figure "
     "out what I'm willing to invest in each artist. A playlist add? A follow? "
     "Sharing with a friend? Purchasing merch? Buying a concert ticket?",
     "How will you invest in these artists?",
 ]
+# Under the pull quote: replies tell Gmail this is mail people want.
+REPLY_PROMPT = "Hit reply and let me know."
+# Top of the email: readers who move it to Primary keep getting it there.
+PRIMARY_NOTE = ("Landed in Promotions? Drag this email to your Primary tab "
+                "so you don't miss next week's five.")
 
 
 def esc(s):
@@ -187,6 +193,7 @@ class Email:
   {body}
   <p style="font-family:{HEAVY};font-size:26px;line-height:1.25;color:{ACCENT};margin:20px 0 0 0;
             padding:2px 0 2px 16px;border-left:6px solid {INK};">{esc(quote)}</p>
+  <p style="font-family:{FONT};font-size:17px;line-height:1.6;color:{INK};margin:14px 0 0 22px;">{esc(REPLY_PROMPT)}</p>
 </td></tr>"""
 
     def render(self, artists, label, subject, preheader):
@@ -209,8 +216,12 @@ class Email:
 <tr><td align="center" style="padding:18px 12px 30px 12px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
 
-    <tr><td align="right" style="padding:0 4px 10px 0;font-family:{FONT};font-size:12px;">
-      <a href="{esc(self.url(f"/email/{self.week_of}/"))}" style="color:{MUTED};">View in browser</a>
+    <tr><td style="padding:0 4px 10px 4px;font-family:{FONT};font-size:12px;line-height:1.5;color:{MUTED};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="vertical-align:top;font-family:{FONT};font-size:12px;line-height:1.5;color:{MUTED};padding-right:12px;">{esc(PRIMARY_NOTE)}</td>
+        <td align="right" style="vertical-align:top;white-space:nowrap;font-family:{FONT};font-size:12px;line-height:1.5;">
+          <a href="{esc(self.url(f"/email/{self.week_of}/"))}" style="color:{MUTED};">View in browser</a></td>
+      </tr></table>
     </td></tr>
 
     <tr><td><a href="{esc(self.url("/"))}"><img src="{esc(self.img("header.jpg"))}" width="{bw}" alt="Quigley Discovery. {esc(label)}"
@@ -281,7 +292,7 @@ def build(week_of=None):
         a["_name"] = f"name-{a['slug']}.png"
         color = CARD if a["is_featured"] else INK
         a["_name_size"] = email_art.name_image(
-            a["name"], a["title_font"], color, os.path.join(art_dir, a["_name"]),
+            a["name"], "'Vintage2', 'Archivo Black', sans-serif", color, os.path.join(art_dir, a["_name"]),
             ink_height=104 if a["is_featured"] else 80)
         # The profile pages' photos (assets/profile-photos/<slug>-1..3.jpg) as one row.
         # Otherwise one photo: assets/email-photos/<slug>.* if there is one, else the card photo.
@@ -301,7 +312,7 @@ def build(week_of=None):
             a["_photo_size"] = email_art.fit(email_art.photo(src, os.path.join(art_dir, a["_photo"])))
 
     top = next((a["name"] for a in artists if a["is_featured"]), artists[0]["name"] if artists else "")
-    subject = f"This week's 5: {top} + 4 more independent artists"
+    subject = SUBJECT or f"This week's 5: {top} + 4 more independent artists"
     preheader = f"{label}: {', '.join(a['name'] for a in artists)}."
 
     web = Email(week_of, "", banner_size).render(artists, label, subject, preheader)

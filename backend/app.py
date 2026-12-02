@@ -177,6 +177,39 @@ def api_artist(slug: str):
             "bio": a.get("bio") or "", "stats": stats}
 
 
+@app.get("/api/covers")
+def api_covers(artist: Optional[str] = None):
+    """Album / single covers for the moving strips, from the Spotify data the
+    scheduled refresh already saved (no API calls here). Homepage: up to 8
+    newest releases per artist, this week's artists first, mixed so one
+    artist doesn't fill a whole row. ?artist=<slug>: every release of that
+    one artist (their profile page)."""
+    if artist:
+        a = db.get_artist(artist)
+        if not a:
+            raise HTTPException(status_code=404, detail="Unknown artist.")
+        saved = db.cache_get(f"spotify:artist:{a['spotify_id']}") if a.get("spotify_id") else None
+        return {"covers": [{
+            "artist": a["name"], "profile_href": a.get("profile_href") or "",
+            "name": x.get("name"), "image": x["image"], "url": x.get("url") or "",
+        } for x in ((saved or {}).get("albums") or []) if x.get("image")]}
+    per_artist = []
+    for week in db.get_weeks():
+        for a in db.week_artists(week):
+            sid = db.get_spotify_id(a["slug"])
+            saved = db.cache_get(f"spotify:artist:{sid}") if sid else None
+            albums = [x for x in ((saved or {}).get("albums") or []) if x.get("image")][:8]
+            if albums:
+                per_artist.append([{
+                    "artist": a["name"], "profile_href": a["profile_href"] or "",
+                    "name": x.get("name"), "image": x["image"], "url": x.get("url") or "",
+                } for x in albums])
+    covers = []
+    for i in range(max((len(x) for x in per_artist), default=0)):
+        covers += [x[i] for x in per_artist if i < len(x)]
+    return {"covers": covers}
+
+
 @app.get("/api/artist/{slug}/spotify")
 def api_artist_spotify(slug: str):
     """Artist image + discography (album/single list with art + release dates)

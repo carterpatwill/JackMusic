@@ -114,22 +114,6 @@ function trendText(stats) {
   return `<span class="trend-text ${dir}" title="Week-over-week YouTube view change">${arrow} ${pct > 0 ? "+" : ""}${pct}% views this week</span>`;
 }
 
-function buttons(a) {
-  const spotify = a.spotify_url
-    ? `<a class="listen" href="${esc(a.spotify_url)}" target="_blank" rel="noopener"><svg width="10" height="10" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M8 5v14l11-7z"></path></svg>Listen Now</a>`
-    : "";
-  const invest = a.invest_href ? `<a class="invest" href="${esc(a.invest_href)}">Invest →</a>` : "";
-  return `<div class="actions">${spotify}${invest}</div>`;
-}
-
-function textLinks(a, full) {
-  const bits = [];
-  if (a.spotify_url) bits.push(`<a href="#" class="disco" data-slug="${esc(a.slug)}" data-name="${esc(a.name)}">Discography →</a>`);
-  if (full && a.has_youtube) bits.push(`<a href="${esc(a.youtube_url)}" target="_blank" rel="noopener">YouTube →</a>`);
-  if (full && a.instagram_url) bits.push(`<a href="${esc(a.instagram_url)}" target="_blank" rel="noopener">Instagram →</a>`);
-  return `<div class="text-links">${bits.join("")}</div>`;
-}
-
 // The artist's name is itself a link to their full profile (so is the
 // big "Full profile" button next to it).
 function nameLink(a) {
@@ -191,8 +175,6 @@ function featuredCard(a) {
         ${genreLabel(a)}
         ${statsRow(a)}
         ${bioLink(a, "feat-bio")}
-        ${buttons(a)}
-        ${textLinks(a, true)}
       </div>
     </div>`;
 }
@@ -209,8 +191,6 @@ function gridCard(a) {
         ${genreLabel(a)}
         ${statsRow(a)}
         ${bioLink(a, "reel-bio")}
-        ${buttons(a)}
-        ${textLinks(a, false)}
       </div>
     </div>`;
 }

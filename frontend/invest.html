@@ -33,7 +33,12 @@
   .invest-hero.plain .lede { color: var(--muted); }
   .options { display: grid; gap: 16px; }
   .option { display: flex; align-items: center; gap: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
-  .option .num { font-family: 'Archivo Black', sans-serif; font-size: 16px; color: var(--accent); min-width: 28px; }
+  .option .num { font-family: 'Archivo Black', sans-serif; font-size: 16px; color: var(--accent); min-width: 44px; }
+  .option.q-picked { border-color: var(--green-deep); box-shadow: inset 0 0 0 1px var(--green-deep); }
+  .option.q-picked .num { color: var(--green-deep); }
+  .q-slot:empty { display: none; }
+  .q-slot { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 15px; }
+  .q-slot .q-on { font-weight: 700; color: var(--green-deep); }
   .option .text { flex: 1; min-width: 0; }
   .option h3 { margin: 0 0 4px 0; font-size: 20px; color: var(--ink); }
   .option p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
@@ -42,7 +47,7 @@
   .option .go.gold { color: var(--ink); background: #FFFFFF; }
   .option .go.soon { color: var(--muted); background: rgba(150,150,150,0.25); cursor: default; }
   .back { display: inline-block; margin-top: 32px; font-size: 16px; font-weight: 700; color: var(--accent); }
-  @media (max-width: 560px) { .option { flex-wrap: wrap; } .option .go { margin-left: 48px; } }
+  @media (max-width: 560px) { .option { flex-wrap: wrap; } .option .go { margin-left: 64px; } }
 </style>
 </head>
 <body>
@@ -62,6 +67,7 @@
   </div>
 </div>
 
+<script src="/play.js"></script>
 <script>
 // One Invest page for every artist: /invest.html?artist=<slug>.
 // Pulls the artist from /api/artists so links stay in sync with seed.py.
@@ -77,9 +83,9 @@
 
   function option(n, title, body, action) {
     return `
-      <div class="option">
-        <span class="num">0${n}</span>
-        <div class="text"><h3>${esc(title)}</h3><p>${esc(body)}</p></div>
+      <div class="option" data-q="${n}">
+        <span class="num">Q$${n}</span>
+        <div class="text"><h3>${esc(title)}</h3><p>${esc(body)}</p><div class="q-slot"></div></div>
         ${action}
       </div>`;
   }
@@ -121,8 +127,11 @@
           <p class="lede">Pick one, or all five. Every one of these moves the needle for an independent artist.</p>
         </div>
       </div>
+      <div class="play" id="play-block"></div>
       <div class="options">${options}</div>
       <a class="back" href="${esc(a.profile_href || "/#picks")}">← ${esc(a.name)}'s full profile</a>`;
+
+    if (window.QDPlay) QDPlay.renderInvestBlock(document.getElementById("play-block"), a.slug);
 
     const shareBtn = document.getElementById("share-btn");
     shareBtn.addEventListener("click", async () => {

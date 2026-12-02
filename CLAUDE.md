@@ -78,6 +78,8 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 - `backend/refresh.py` — the ONLY place API keys are used. Spotify Client
   Credentials flow; YouTube resolves a channel id from the artist's video URL
   once and caches it on the artist row.
+- `backend/lastfm.py` — Last.fm listeners + scrobbles per snapshot
+  (`LASTFM_API_KEY`). Matched by name; seed.py `lastfm_name` overrides.
 - `backend/spotify.py` — the Spotify data this tier DOES return: artist image +
   discography (albums/singles with art + release dates). Powers the
   "Discography" modal via `GET /api/artist/{slug}/spotify`. Token + album
@@ -95,6 +97,18 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   `frontend/email/<week>/` (push before sending; also the "view in browser"
   page) and writes `emails/week-<week>.html` to paste into a Kit broadcast.
   Sends nothing. Intro text is `INTRO` in email_draft.py.
+- `backend/play.py` + `frontend/play.js` + `frontend/portfolio.html` — accounts
+  and the play-money game, called "Q dollars" (shown as Q$) on the site (never "play money"; no cash value): $10/week, $1 to $5 per artist,
+  "index fund" = $2 each, picks lock at the end of Sunday Pacific (new week
+  goes up Monday afternoon), then stakes move indefinitely with 10x the
+  average % growth of YouTube views and Instagram followers (50/50), floored
+  at 0, from saved snapshots (no API calls). refresh.py keeps snapshotting
+  past weeks' artists once a day so old picks keep moving.
+  Email + password (PBKDF2), session cookie `qd_session`. Tables `users`,
+  `sessions`, `investments` in db.py. Display names are public, so
+  `backend/names.py` refuses profane/sexual/hateful names, site/staff names
+  and artist names at sign-up; fix misses with `python -m backend.play
+  --rename "Old" "New"` or `--hide "Name"` (add USE_LIVE_DB=1 for the live DB).
 - `frontend/styles.css` — design tokens in `:root`; `--accent` drives theme.
 
 ## Conventions

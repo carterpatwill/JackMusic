@@ -134,13 +134,39 @@ CREATE TABLE IF NOT EXISTS subscribers (
     email        TEXT UNIQUE NOT NULL,
     subscribed_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    email          TEXT UNIQUE NOT NULL,
+    display_name   TEXT NOT NULL,
+    name_key       TEXT UNIQUE NOT NULL,
+    password_hash  TEXT NOT NULL,
+    on_leaderboard INTEGER NOT NULL DEFAULT 1,
+    created_at     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS investments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    artist_id  INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+    week_of    TEXT NOT NULL,
+    amount     INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (user_id, artist_id)
+);
 """
 
 
 _ARTIST_FIELDS = (
     "slug", "name", "week_of", "tag", "tag_color", "tag_bg", "bio", "spotify_id",
     "youtube_url", "instagram_url", "card_photo", "title_font",
-    "profile_href", "invest_href", "is_featured", "sort_order",
+    "profile_href", "invest_href", "is_featured", "sort_order", "lastfm_name",
 )
 
 
@@ -175,6 +201,14 @@ def _migrate(conn):
         conn.execute("ALTER TABLE snapshots ADD COLUMN instagram_followers INTEGER")
     if "instagram_views" not in _columns(conn, "snapshots"):
         conn.execute("ALTER TABLE snapshots ADD COLUMN instagram_views INTEGER")
+    snap_cols = _columns(conn, "snapshots")
+    for col in ("lastfm_listeners", "lastfm_playcount"):
+        if col not in snap_cols:
+            conn.execute(f"ALTER TABLE snapshots ADD COLUMN {col} INTEGER")
+    if "lastfm_name" not in _columns(conn, "artists"):
+        # Name to look up on Last.fm when it differs from the display name
+        # (seed.py "lastfm_name"); NULL = use the artist's name.
+        conn.execute("ALTER TABLE artists ADD COLUMN lastfm_name TEXT")
     conn.commit()
 
 
@@ -213,6 +247,7 @@ def publish_week():
     Returns (week_of, number of artists added)."""
     conn = connect()
     conn.executescript(SCHEMA)
+    _migrate(conn)
     added = sync_seed(conn)
     conn.close()
     return seed.CURRENT_WEEK, added
@@ -224,6 +259,7 @@ def reseed():
     week and keep past ones, use publish_week() / --publish instead."""
     conn = connect()
     conn.executescript(SCHEMA)
+    _migrate(conn)
     conn.execute("DELETE FROM snapshots")
     conn.execute("DELETE FROM artists")
     _seed_artists(conn)
@@ -448,6 +484,166 @@ def get_snapshots(artist_id):
     return [dict(r) for r in rows]
 
 
+# ------------------------------------------------- accounts + play money --
+# Play-money investing (see backend/play.py for the rules). No cash value.
+def create_user(email, display_name, name_key, password_hash):
+    """New user id, or "email" / "name" if that one is already taken."""
+    conn = connect()
+    try:
+        if conn.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+            return "email"
+        if conn.execute("SELECT 1 FROM users WHERE name_key = ?", (name_key,)).fetchone():
+            return "name"
+        conn.execute(
+            "INSERT INTO users (email, display_name, name_key, password_hash, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (email, display_name, name_key, password_hash,
+             datetime.now(timezone.utc).isoformat()),
+        )
+        row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        conn.commit()
+        return row["id"]
+    finally:
+        conn.close()
+
+
+def get_user_by_email(email):
+    conn = connect()
+    row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def create_session(token_hash, user_id, expires_at):
+    conn = connect()
+    conn.execute(
+        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+        (token_hash, user_id, expires_at),
+    )
+    conn.execute("DELETE FROM sessions WHERE expires_at < ?",
+                 (datetime.now(timezone.utc).isoformat(),))
+    conn.commit()
+    conn.close()
+
+
+def get_session_user(token_hash):
+    conn = connect()
+    row = conn.execute(
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+        "WHERE s.token_hash = ? AND s.expires_at > ?",
+        (token_hash, datetime.now(timezone.utc).isoformat()),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def delete_session(token_hash):
+    conn = connect()
+    conn.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
+    conn.commit()
+    conn.close()
+
+
+def all_artist_names():
+    conn = connect()
+    rows = conn.execute("SELECT name FROM artists").fetchall()
+    conn.close()
+    return [r["name"] for r in rows]
+
+
+def get_user_by_name_key(name_key):
+    conn = connect()
+    row = conn.execute("SELECT * FROM users WHERE name_key = ?", (name_key,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def rename_user(user_id, display_name, name_key):
+    conn = connect()
+    conn.execute("UPDATE users SET display_name = ?, name_key = ? WHERE id = ?",
+                 (display_name, name_key, user_id))
+    conn.commit()
+    conn.close()
+
+
+def set_on_leaderboard(user_id, on):
+    conn = connect()
+    conn.execute("UPDATE users SET on_leaderboard = ? WHERE id = ?", (1 if on else 0, user_id))
+    conn.commit()
+    conn.close()
+
+
+def delete_user(user_id):
+    conn = connect()
+    conn.execute("DELETE FROM investments WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+
+
+def week_artists(week_of):
+    conn = connect()
+    rows = conn.execute(
+        "SELECT id, slug, name, invest_href, profile_href FROM artists "
+        "WHERE week_of = ? ORDER BY sort_order ASC",
+        (week_of,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def set_week_investments(user_id, week_of, stakes):
+    """Replace a user's split for one week. stakes: {artist_id: dollars}."""
+    now = datetime.now(timezone.utc).isoformat()
+    conn = connect()
+    conn.execute("DELETE FROM investments WHERE user_id = ? AND week_of = ?", (user_id, week_of))
+    for artist_id, amount in stakes.items():
+        if amount > 0:
+            conn.execute(
+                "INSERT INTO investments (user_id, artist_id, week_of, amount, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, artist_id, week_of, amount, now),
+            )
+    conn.commit()
+    conn.close()
+
+
+def all_investments(user_id=None):
+    """Every stake (optionally one user's), with the investor's public name."""
+    sql = ("SELECT i.user_id, i.artist_id, i.week_of, i.amount, u.display_name, "
+           "u.on_leaderboard FROM investments i JOIN users u ON u.id = i.user_id")
+    params = ()
+    if user_id is not None:
+        sql += " WHERE i.user_id = ?"
+        params = (user_id,)
+    conn = connect()
+    rows = conn.execute(sql, params).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def view_snapshots(artist_ids):
+    """{artist_id: [(captured_at, youtube_views, instagram_followers), ...]}
+    oldest first (the Q dollar growth inputs)."""
+    out = {a: [] for a in artist_ids}
+    if not artist_ids:
+        return out
+    marks = ", ".join("?" for _ in artist_ids)
+    conn = connect()
+    rows = conn.execute(
+        f"SELECT artist_id, captured_at, youtube_views, instagram_followers FROM snapshots "
+        f"WHERE (youtube_views IS NOT NULL OR instagram_followers IS NOT NULL) "
+        f"AND artist_id IN ({marks}) ORDER BY captured_at ASC",
+        tuple(artist_ids),
+    ).fetchall()
+    conn.close()
+    for r in rows:
+        out[r["artist_id"]].append(
+            (r["captured_at"], r["youtube_views"], r["instagram_followers"]))
+    return out
+
+
 # --------------------------------------------------------------- API cache --
 # Responses from rate-limited APIs (Spotify, Instagram, YouTube) are kept here
 # so restarts / free-tier sleep don't trigger fresh calls, and so the last good
@@ -516,11 +712,12 @@ def pull_live():
     for s in snaps:
         local.execute(
             "INSERT INTO snapshots (artist_id, captured_at, spotify_followers, spotify_popularity, "
-            "youtube_subs, youtube_views, instagram_followers, instagram_views) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "youtube_subs, youtube_views, instagram_followers, instagram_views, "
+            "lastfm_listeners, lastfm_playcount) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (ids[s["slug"]], s["captured_at"], s["spotify_followers"], s["spotify_popularity"],
              s["youtube_subs"], s["youtube_views"], s["instagram_followers"],
-             s.get("instagram_views")),
+             s.get("instagram_views"), s.get("lastfm_listeners"), s.get("lastfm_playcount")),
         )
     for c in cache:
         local.execute(

@@ -9,6 +9,9 @@ Endpoints
     POST /api/refresh      -> fetch live stats, store a snapshot (admin-only)
     GET  /api/artist/{slug}/history -> data for the profile charts
     POST /api/subscribe    -> add an email to the Kit newsletter list
+    POST /api/signup, /api/login, /api/logout, GET /api/me -> play accounts
+    GET/POST /api/play     -> this week's play-money split (see play.py)
+    GET  /api/portfolio, /api/leaderboard; POST/DELETE /api/account
 
 The refresh endpoint is protected by ADMIN_TOKEN so random visitors can't
 trigger API calls. Set it in .env; if unset, refresh is allowed from
@@ -20,7 +23,7 @@ import threading
 import time
 from typing import Optional
 
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Cookie, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -32,7 +35,7 @@ try:
 except ImportError:  # dotenv optional at runtime
     pass
 
-from . import db, history, newsletter, refresh, spotify
+from . import db, history, names, newsletter, play, refresh, spotify
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
 FRONTEND = os.path.join(ROOT, "frontend")
@@ -246,6 +249,172 @@ def api_subscribe(payload: SubscribeIn, background: BackgroundTasks):
     if newsletter.notify_configured():
         background.add_task(newsletter.notify_new_subscriber, email)
     return {"ok": True, "created": created}
+
+
+# ------------------------------------------------ accounts + play money --
+# Play money only: no cash value, no payments, no withdrawals, no prizes.
+SESSION_COOKIE = "qd_session"
+
+
+def _set_session(response: Response, user_id: int):
+    response.set_cookie(
+        SESSION_COOKIE, play.new_session(user_id),
+        max_age=play.SESSION_DAYS * 86400, httponly=True, samesite="lax",
+        secure=bool(os.environ.get("RENDER")), path="/",
+    )
+
+
+def _current_user(token: Optional[str]):
+    return play.user_for_token(token)
+
+
+def _require_user(token: Optional[str]):
+    user = _current_user(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please log in first.")
+    return user
+
+
+class SignupIn(BaseModel):
+    email: str
+    password: str
+    display_name: str
+    subscribe: bool = False  # the "email me updates" box (unticked by default)
+
+
+def _subscribe_in_background(email):
+    """Add a new account's email to the Kit list (and tell the owner), the
+    same as /api/subscribe, but after the sign-up response is sent: a Kit
+    hiccup must never block someone from making an account."""
+    if newsletter.configured():
+        try:
+            newsletter.subscribe(email)
+        except newsletter.NewsletterError as e:
+            print(f"Kit signup (from account) failed: {e}")
+            return
+    if newsletter.notify_configured():
+        newsletter.notify_new_subscriber(email)
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+@app.post("/api/signup")
+def api_signup(payload: SignupIn, request: Request, response: Response,
+               background: BackgroundTasks):
+    ip = request.client.host if request.client else "?"
+    if play.too_many_failures("ip:" + ip):
+        raise HTTPException(status_code=429, detail="Too many tries. Please wait a few minutes.")
+    email = play.clean_email(payload.email)
+    name = play.clean_name(payload.display_name)
+    if not email:
+        raise HTTPException(status_code=400, detail="Please enter a valid email.")
+    if not name:
+        raise HTTPException(status_code=400, detail="Display name: 2 to 24 letters, numbers, spaces, dots, dashes or underscores.")
+    problem = names.name_problem(name, db.all_artist_names())
+    if problem:
+        print(f"Display name refused ({problem}).")
+        raise HTTPException(status_code=400, detail="That display name isn't allowed. Try another.")
+    if not (8 <= len(payload.password) <= 200):
+        raise HTTPException(status_code=400, detail="Password needs at least 8 characters.")
+    result = db.create_user(email, name, play.name_key(name), play.hash_password(payload.password))
+    if result == "email":
+        play.note_failure("ip:" + ip)
+        raise HTTPException(status_code=409, detail="That email already has an account. Try logging in.")
+    if result == "name":
+        raise HTTPException(status_code=409, detail="That display name is taken. Try another.")
+    _set_session(response, result)
+    if payload.subscribe:
+        if db.add_subscriber(email):  # only new subscribers go to Kit / the owner email
+            background.add_task(_subscribe_in_background, email)
+    return {"ok": True, "subscribed": payload.subscribe}
+
+
+@app.post("/api/login")
+def api_login(payload: LoginIn, request: Request, response: Response):
+    ip = request.client.host if request.client else "?"
+    email = play.clean_email(payload.email) or ""
+    if play.too_many_failures("ip:" + ip, "email:" + email):
+        raise HTTPException(status_code=429, detail="Too many tries. Please wait a few minutes.")
+    user = db.get_user_by_email(email) if email else None
+    if not user or not play.check_password(payload.password, user["password_hash"]):
+        play.note_failure("ip:" + ip, "email:" + email)
+        raise HTTPException(status_code=401, detail="Wrong email or password.")
+    _set_session(response, user["id"])
+    return {"ok": True}
+
+
+@app.post("/api/logout")
+def api_logout(response: Response, qd_session: Optional[str] = Cookie(default=None)):
+    play.end_session(qd_session)
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.get("/api/me")
+def api_me(qd_session: Optional[str] = Cookie(default=None)):
+    return {"user": play.public_user(_current_user(qd_session))}
+
+
+@app.get("/api/play")
+def api_play(qd_session: Optional[str] = Cookie(default=None)):
+    return play.week_state(_current_user(qd_session))
+
+
+class PlayIn(BaseModel):
+    stakes: dict
+
+
+@app.post("/api/play")
+def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=None)):
+    user = _require_user(qd_session)
+    week = db.latest_week()
+    if play.is_locked(week):
+        raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh Q$10 next week.")
+    try:
+        stakes = play.validate_stakes(payload.stakes, db.week_artists(week))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    db.set_week_investments(user["id"], week, stakes)
+    return play.week_state(user, week)
+
+
+@app.get("/api/portfolio")
+def api_portfolio(qd_session: Optional[str] = Cookie(default=None)):
+    return play.portfolio(_require_user(qd_session))
+
+
+@app.get("/api/leaderboard")
+def api_leaderboard():
+    return {"leaders": play.leaderboard()}
+
+
+class AccountIn(BaseModel):
+    on_leaderboard: bool
+
+
+@app.post("/api/account")
+def api_account(payload: AccountIn, qd_session: Optional[str] = Cookie(default=None)):
+    user = _require_user(qd_session)
+    db.set_on_leaderboard(user["id"], payload.on_leaderboard)
+    return {"ok": True}
+
+
+class DeleteIn(BaseModel):
+    password: str
+
+
+@app.delete("/api/account")
+def api_account_delete(payload: DeleteIn, response: Response,
+                       qd_session: Optional[str] = Cookie(default=None)):
+    user = _require_user(qd_session)
+    if not play.check_password(payload.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Wrong password.")
+    db.delete_user(user["id"])
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return {"ok": True}
 
 
 # Static mounts (after routes so /api/* wins).

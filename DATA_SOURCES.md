@@ -61,13 +61,28 @@ Listen button and discography only.
 
 ---
 
+## Last.fm — listening sample ⏸ WIRED IN, OFF (no `LASTFM_API_KEY`)
+
+Since Dec 2026 Last.fm API keys need a Pro account ($4.99/mo), so this is
+off; it switches on if a key is ever added. `backend/lastfm.py`;
+each snapshot saves `lastfm_listeners` + `lastfm_playcount` (all-time
+scrobbles). Saved for 6h; error 29 blocks it for an hour.
+
+- ✅ Listeners (unique people who ever logged a play) + total scrobbles
+- ⚠️ A sample, not a census: only plays by Last.fm users who connected their
+  Spotify / Apple Music / etc. Skews indie, older, music-nerd. Fine for
+  week-over-week direction; small artists can have tiny, jumpy counts.
+- ⚠️ Matched by artist NAME. Same-name acts get merged; set `lastfm_name` in
+  seed.py to fix the spelling, or `""` to skip an artist.
+
+---
+
 ## Not connected yet — options on the table
 
 These work but aren't wired in. Ask to add any of them.
 
 | Source | Stats you'd get | Cost | Setup |
 |--------|-----------------|------|-------|
-| **Last.fm** | Listeners + playcount (real listening) | Free | ~2-min free key |
 | **Deezer** | Fan count (followers) | Free | None (no key) — but slow-moving, small US audience |
 | **Songstats** | **Spotify monthly listeners + followers**, playlist adds, cross-platform (Apple, TikTok…) | Paid | API key — the only route to real Spotify numbers |
 | **Chartmetric** | Everything, deepest + demographics | $$$ | Enterprise |

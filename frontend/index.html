@@ -57,15 +57,25 @@
         <div class="wrap nav-inner">
           <a href="#top" class="brand"><span class="light">Quigley</span>&nbsp;<span class="accent">Discovery</span></a>
           <div class="nav-links">
-            <a href="#picks">Artist Picks</a>
-            <a href="#trends">Explore the Data</a>
-            <a href="#playlist">Playlist</a>
-            <a href="#approach">Approach</a>
+            <a href="#picks">Artists</a>
+            <a href="#q-dollars">Q Dollars</a>
             <a href="#about">About</a>
-            <a href="#contact">Contact</a>
+            <a href="/portfolio.html" id="nav-account" class="nav-account">Log in</a>
           </div>
         </div>
       </div>
+
+  <!-- Q dollars introduction -->
+  <div class="wrap q-intro-wrap">
+    <div class="q-intro" data-reveal>
+      <p class="play-label"><span>New · Q$ Discovery Currency</span><span class="play-note">No purchase necessary</span></p>
+      <p class="q-intro-text">Back the artists you believe in. Every week you get <b>Q$10</b> to put into this week's five artists, up to Q$5 each. Your picks grow or shrink with each artist's real YouTube and Instagram growth.</p>
+      <div class="links">
+        <a class="textlink" href="/portfolio.html" id="q-intro-cta">Make your picks →</a>
+        <a class="textlink muted" href="#q-dollars">How it works</a>
+      </div>
+    </div>
+  </div>
 
   <!-- Artists -->
   <div id="artists" class="wrap section">
@@ -92,21 +102,36 @@
     <a href="/archive.html" class="see-prev">See Previous Weeks →</a>
   </div>
 
-  <!-- Trends: YouTube views over time for this week's artists -->
-  <div id="trends" class="wrap section">
-    <div class="trends-head" data-reveal>
-      <h2 class="heading" style="margin:0;">How They're Trending</h2>
+  <!-- Q Dollars: the game + the data that drives it -->
+  <div id="q-dollars" class="wrap section">
+    <h2 class="heading" data-reveal style="margin:0 0 8px 0;">Q Dollars</h2>
+    <ul class="q-rules" data-reveal>
+      <li>Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund.</li>
+      <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
+      <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
+      <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
+      <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
+    </ul>
+    <div class="play-grid q-home" data-reveal>
+      <div class="play" id="q-week"><p class="loading">Loading…</p></div>
+      <div class="play" id="q-board"><p class="loading">Loading…</p></div>
     </div>
-    <div class="trends-card" data-reveal>
-      <div class="trend-toggle" role="group" aria-label="Which stat to chart">
-        <button type="button" data-metric="youtube_views" aria-pressed="true">YouTube views</button>
-        <button type="button" data-metric="youtube_subs" aria-pressed="false">YouTube subscribers</button>
-        <button type="button" data-metric="instagram_views" aria-pressed="false">Instagram views</button>
-        <button type="button" data-metric="instagram_followers" aria-pressed="false">Instagram followers</button>
+
+    <div id="trends" class="trends-sub">
+      <div class="trends-head" data-reveal>
+        <h3 class="sub-heading">The data behind your Q dollars</h3>
       </div>
-      <div id="trends-chart" class="trends-chart"><canvas aria-label="Growth over time for this week's artists"></canvas><p class="trends-empty" hidden>No saved numbers for this yet.</p></div>
-      <p class="trends-hint">Click or tap an artist's name under the chart to hide or show their line.</p>
-      <p id="trends-note" class="trends-note"></p>
+    <div class="trends-card" data-reveal>
+        <div class="trend-toggle" role="group" aria-label="Which stat to chart">
+          <button type="button" data-metric="youtube_views" aria-pressed="true">YouTube views</button>
+          <button type="button" data-metric="youtube_subs" aria-pressed="false">YouTube subscribers</button>
+          <button type="button" data-metric="instagram_views" aria-pressed="false">Instagram views</button>
+          <button type="button" data-metric="instagram_followers" aria-pressed="false">Instagram followers</button>
+        </div>
+        <div id="trends-chart" class="trends-chart"><canvas aria-label="Growth over time for this week's artists"></canvas><p class="trends-empty" hidden>No saved numbers for this yet.</p></div>
+        <p class="trends-hint">Click or tap an artist's name under the chart to hide or show their line.</p>
+        <p id="trends-note" class="trends-note"></p>
+      </div>
     </div>
   </div>
 
@@ -119,34 +144,7 @@
     </div>
   </div>
 
-  <!-- Approach / Criteria -->
-  <div id="approach" class="wrap section">
-    <h2 class="heading" data-reveal style="margin-bottom:40px;">My Criteria</h2>
-    <div class="criteria-grid">
-      <div class="criteria" data-reveal>
-        <p class="num">01</p>
-        <h3>It starts with the music</h3>
-        <p>The music has to catch my ear, a unique voice, a great lyricist, and high quality production, these are all things I look for when investing in an artist.</p>
-      </div>
-      <div class="criteria" data-reveal>
-        <p class="num">02</p>
-        <h3>Independent artists only</h3>
-        <p>Quigley Discovery only invests in independent artists and offers an independence guarantee that none of the featured artists are signed to record deals.</p>
-      </div>
-      <div class="criteria" data-reveal>
-        <p class="num">03</p>
-        <h3>A world, beyond the song</h3>
-        <p>The artists I invest in are building something bigger than one song: a visual identity, a consistent release cadence, a world people want to follow, not just a track they stream once.</p>
-      </div>
-      <div class="criteria" data-reveal>
-        <p class="num">04</p>
-        <h3>What am I willing to invest?</h3>
-        <p>What am I willing to invest in this artist? A playlist add? A follow? Sharing with a friend? Purchasing merch? Buying a concert ticket?</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- About -->
+  <!-- About: who, the criteria, and how to reach me -->
   <div id="about" class="wrap section">
     <div class="about-grid">
       <div class="about" data-reveal>
@@ -169,15 +167,37 @@
         </div>
       </div>
     </div>
-    <a href="mailto:quigley.discovery@gmail.com" class="btn-pill">Get in touch</a>
-  </div>
 
-  <!-- Contact -->
-  <div id="contact" class="wrap section">
-    <div class="contact-card" data-reveal>
-      <h2>Let's talk music.</h2>
+    <div id="approach" class="about-sub">
+      <h3 class="sub-heading" data-reveal>My Criteria</h3>
+    <div class="criteria-grid">
+      <div class="criteria" data-reveal>
+        <p class="num">01</p>
+        <h3>It starts with the music</h3>
+        <p>The music has to catch my ear, a unique voice, a great lyricist, and high quality production, these are all things I look for when investing in an artist.</p>
+      </div>
+      <div class="criteria" data-reveal>
+        <p class="num">02</p>
+        <h3>Independent artists only</h3>
+        <p>Quigley Discovery only invests in independent artists and offers an independence guarantee that none of the featured artists are signed to record deals.</p>
+      </div>
+      <div class="criteria" data-reveal>
+        <p class="num">03</p>
+        <h3>A world, beyond the song</h3>
+        <p>The artists I invest in are building something bigger than one song: a visual identity, a consistent release cadence, a world people want to follow, not just a track they stream once.</p>
+      </div>
+      <div class="criteria" data-reveal>
+        <p class="num">04</p>
+        <h3>What am I willing to invest?</h3>
+        <p>What am I willing to invest in this artist? A playlist add? A follow? Sharing with a friend? Purchasing merch? Buying a concert ticket?</p>
+      </div>
+    </div>
+    </div>
+
+    <div id="contact" class="about-sub contact-line" data-reveal>
+      <h3 class="sub-heading">Let's talk music.</h3>
       <p>If you're an artist, a manager, a listener, or you work in the industry, reach out directly. I want to hear from you.</p>
-      <a href="mailto:quigley.discovery@gmail.com" class="email">quigley.discovery@gmail.com</a>
+      <a href="mailto:quigley.discovery@gmail.com" class="textlink">quigley.discovery@gmail.com</a>
     </div>
   </div>
 
@@ -207,7 +227,9 @@
   </div><!-- /.over -->
 
 </div>
+<script src="/play.js"></script>
 <script src="/app.js"></script>
+<script src="/home-play.js" defer></script>
 <script src="/scroll.js"></script>
 <script src="/trends.js" defer></script>
 </body>

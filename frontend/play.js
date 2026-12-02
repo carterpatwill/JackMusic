@@ -1,0 +1,164 @@
+// Play-money investing: shared helpers + the block on each Invest page.
+// Q dollars have no cash value. Rules live in backend/play.py.
+(function () {
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+    ));
+  }
+
+  async function api(path, opts) {
+    const o = Object.assign({ credentials: "same-origin" }, opts || {});
+    if (o.json !== undefined) {
+      o.headers = { "Content-Type": "application/json" };
+      o.body = JSON.stringify(o.json);
+      delete o.json;
+    }
+    const r = await fetch(path, o);
+    let data = null;
+    try { data = await r.json(); } catch (e) { /* empty body */ }
+    if (!r.ok) {
+      const d = data && data.detail;
+      throw new Error(typeof d === "string" ? d : "Something went wrong. Please try again.");
+    }
+    return data;
+  }
+
+  function money(x) {
+    const n = Number(x) || 0;
+    return "Q$" + (Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2));
+  }
+
+  function signedMoney(x) {
+    const n = Number(x) || 0;
+    return (n > 0.004 ? "+" : n < -0.004 ? "-" : "") + money(Math.abs(n));
+  }
+
+  function pct(p) {
+    if (p == null) return "";
+    return (p > 0 ? "+" : "") + p.toFixed(p !== 0 && Math.abs(p) < 1 ? 2 : 1) + "%";
+  }
+
+  // "Sunday, Dec 6": the last day picks can change.
+  function lockDay(state) {
+    const d = new Date(new Date(state.lock_at).getTime() - 60000);
+    return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+  }
+
+  // "YouTube views +2.2%, Instagram followers +1.0%. Average +1.6%, boosted 10x = +16%."
+  function growthLine(a, state) {
+    const parts = [];
+    if (a.youtube_pct != null) parts.push(`YouTube views ${pct(a.youtube_pct)}`);
+    if (a.instagram_pct != null) parts.push(`Instagram followers ${pct(a.instagram_pct)}`);
+    const avg = parts.length > 1 ? `Average ${pct(a.growth_pct)}, boosted` : "Boosted";
+    return `${parts.join(", ")} since the lock. ${avg} ${state.boost}x = ${pct(a.change_pct)}.`;
+  }
+
+  function crowdLine(a, locked) {
+    if (!a.crowd_total) return locked ? "No one put Q dollars in this week." : "No one has put Q dollars in yet. You could be first.";
+    return `${money(a.crowd_total)} from ${a.crowd_fans} ${a.crowd_fans === 1 ? "fan" : "fans"} so far this week.`;
+  }
+
+  function stakesOf(state) {
+    const out = {};
+    state.artists.forEach((x) => { out[x.slug] = x.stake; });
+    return out;
+  }
+
+  async function indexFund(state) {
+    const has = state.artists.some((x) => x.stake > 0);
+    if (has && !confirm(`Replace your current picks with Q$${state.index_fund_each} in each of this week's artists?`)) return null;
+    const stakes = {};
+    state.artists.forEach((x) => { stakes[x.slug] = state.index_fund_each; });
+    return api("/api/play", { method: "POST", json: { stakes } });
+  }
+
+  // Each Q$ level matches one of the five real ways to back an artist
+  // (the cards on the Invest page, data-q="1" to "5").
+  const LEVELS = { 1: "add their music", 2: "follow", 3: "share", 4: "buy merch", 5: "get a ticket" };
+
+  // The Q dollars block on /invest.html?artist=<slug>, plus the "Back with
+  // Q$N" links inside the five cards below it.
+  async function renderInvestBlock(el, slug) {
+    let state;
+    try { state = await api("/api/play"); } catch (e) { el.remove(); return; }
+    const cards = () => document.querySelectorAll(".option[data-q]");
+    const draw = () => {
+      const a = state.artists.find((x) => x.slug === slug);
+      if (!a) { el.remove(); return; }
+      const here = encodeURIComponent(location.pathname + location.search);
+      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Picks lock at the end of ${lockDay(state)} (Pacific), before the new release Monday afternoon. After that, each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
+      let body;
+      if (!state.user) {
+        body = `
+          <h3>Back ${esc(a.name)} with Q dollars</h3>
+          <p>${esc(rules)}</p>
+          <p>${esc(crowdLine(a))}</p>
+          <div class="links"><a class="textlink" href="/portfolio.html?next=${here}">Log in or sign up to play →</a></div>`;
+      } else if (state.locked) {
+        const mine = a.stake
+          ? `You put ${money(a.stake)} into ${esc(a.name)}. It's worth ${money(a.value)} now` +
+            (a.growth_pct != null ? `. ${esc(growthLine(a, state))}` : ", waiting on the next stats update.")
+          : `You didn't put Q dollars into ${esc(a.name)} this week.`;
+        body = `
+          <h3>This week's picks are locked</h3>
+          <p>${mine}</p>
+          <p>${esc(crowdLine(a, true))} New artists and a fresh Q$${state.budget} drop Monday afternoon.</p>
+          <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
+      } else {
+        const now = a.stake
+          ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).`
+          : `Pick a level below to back ${esc(a.name)}.`;
+        body = `
+          <h3>Back ${esc(a.name)} with Q dollars</h3>
+          <p>${esc(rules)}</p>
+          <p>${now} You have ${money(state.left)} left this week. ${esc(crowdLine(a))}</p>
+          <div class="links">
+            <button type="button" class="textlink" id="play-index">Index fund: Q$${state.index_fund_each} in all five</button>
+            ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
+            <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
+          </div>`;
+      }
+      el.innerHTML = `<p class="play-label"><span>Q$ Discovery Currency</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="play-msg"></p>`;
+
+      // The five cards: highlight the current level, offer the others.
+      const room = a.stake + state.left;
+      cards().forEach((card) => {
+        const n = Number(card.dataset.q);
+        const slot = card.querySelector(".q-slot");
+        const picked = a.stake === n;
+        card.classList.toggle("q-picked", picked);
+        if (!slot) return;
+        if (!state.user || (state.locked && !picked)) { slot.innerHTML = ""; return; }
+        if (picked) slot.innerHTML = `<span class="q-on">Your pick: ${money(n)}</span>`;
+        else if (n > room) slot.innerHTML = `<span class="pf-small">Needs ${money(n)}. You have ${money(room)} left for ${esc(a.name)}.</span>`;
+        else slot.innerHTML = `<button type="button" class="textlink" data-amt="${n}">Back with ${money(n)}</button>`;
+      });
+
+      const msg = el.querySelector("#play-msg");
+      const run = async (fn, ok) => {
+        msg.className = "play-msg"; msg.textContent = "Saving…";
+        try {
+          const next = await fn();
+          if (next) { state = next; draw(); el.querySelector("#play-msg").textContent = ok; } else msg.textContent = "";
+        } catch (e) { msg.className = "play-msg err"; msg.textContent = e.message; }
+      };
+      const pick = (amt) => {
+        const stakes = stakesOf(state);
+        stakes[slug] = amt;
+        run(() => api("/api/play", { method: "POST", json: { stakes } }),
+          amt ? `Saved: ${money(amt)} in ${a.name} (${LEVELS[amt]} level).` : `Took your Q dollars out of ${a.name}.`);
+      };
+      el.querySelectorAll("[data-amt]").forEach((b) => b.addEventListener("click", () => pick(Number(b.dataset.amt))));
+      cards().forEach((card) => card.querySelectorAll(".q-slot [data-amt]").forEach((b) => b.addEventListener("click", () => {
+        pick(Number(b.dataset.amt));
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      })));
+      const idx = el.querySelector("#play-index");
+      if (idx) idx.addEventListener("click", () => run(() => indexFund(state), `Index fund set: Q$${state.index_fund_each} in each artist.`));
+    };
+    draw();
+  }
+
+  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, renderInvestBlock, LEVELS };
+})();

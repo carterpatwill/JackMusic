@@ -13,11 +13,11 @@ Keys come from the environment (.env):
 import base64
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 
-from . import db, instagram, usage
+from . import db, instagram, lastfm, usage
 
 SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token"
 SPOTIFY_ARTIST_URL = "https://api.spotify.com/v1/artists/{id}"
@@ -25,6 +25,7 @@ YT_VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
 YT_CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 
 TIMEOUT = 15
+PAST_ARTIST_EVERY = timedelta(hours=20)  # how often past weeks' artists get a snapshot
 
 
 class RefreshError(RuntimeError):
@@ -135,6 +136,16 @@ def refresh_week(week_of=None):
         "SELECT * FROM artists WHERE week_of = ? ORDER BY sort_order",
         (week_of,),
     ).fetchall()
+    # Past weeks' artists keep being tracked (Q dollar picks keep moving with
+    # them), but only once a day: their newest snapshot must be older than
+    # PAST_ARTIST_EVERY. YouTube costs ~1 unit each; Instagram is saved 12h.
+    cutoff = (datetime.now(timezone.utc) - PAST_ARTIST_EVERY).isoformat()
+    rows = list(rows) + list(conn.execute(
+        "SELECT a.* FROM artists a WHERE a.week_of < ? AND COALESCE("
+        "(SELECT MAX(s.captured_at) FROM snapshots s WHERE s.artist_id = a.id), '') < ? "
+        "ORDER BY a.week_of DESC, a.sort_order",
+        (week_of, cutoff),
+    ).fetchall())
 
     results = []
     for ar in rows:
@@ -173,12 +184,27 @@ def refresh_week(week_of=None):
             except Exception as e:  # noqa: BLE001
                 entry["errors"].append(f"instagram: {e}")
 
+        # --- Last.fm (listeners + all-time scrobbles; saved for 6 hours) ---
+        lf_listeners = lf_plays = None
+        lf_name = ar["name"] if ar["lastfm_name"] is None else ar["lastfm_name"]
+        if lastfm.configured() and lf_name:  # lastfm_name "" = skip this artist
+            try:
+                lf = lastfm.artist_stats(lf_name)
+                if lf:
+                    lf_listeners, lf_plays = lf["listeners"], lf["playcount"]
+                else:
+                    entry["errors"].append("lastfm: no artist by that name")
+            except Exception as e:  # noqa: BLE001
+                entry["errors"].append(f"lastfm: {e}")
+
         conn.execute(
             """INSERT INTO snapshots
                  (artist_id, captured_at, spotify_followers, spotify_popularity,
-                  youtube_subs, youtube_views, instagram_followers, instagram_views)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (ar["id"], now, followers, popularity, subs, views, ig_followers, ig_views),
+                  youtube_subs, youtube_views, instagram_followers, instagram_views,
+                  lastfm_listeners, lastfm_playcount)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ar["id"], now, followers, popularity, subs, views, ig_followers, ig_views,
+             lf_listeners, lf_plays),
         )
         entry.update(
             spotify_followers=followers,
@@ -187,6 +213,8 @@ def refresh_week(week_of=None):
             youtube_views=views,
             instagram_followers=ig_followers,
             instagram_views=ig_views,
+            lastfm_listeners=lf_listeners,
+            lastfm_playcount=lf_plays,
         )
         results.append(entry)
 
@@ -205,7 +233,8 @@ if __name__ == "__main__":
     for a in out["artists"]:
         line = (
             f"  {a['name']:<12} followers={a['spotify_followers']} "
-            f"pop={a['spotify_popularity']} subs={a['youtube_subs']}"
+            f"pop={a['spotify_popularity']} subs={a['youtube_subs']} "
+            f"lastfm={a['lastfm_playcount']}"
         )
         if a["errors"]:
             line += f"  !! {'; '.join(a['errors'])}"

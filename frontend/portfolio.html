@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Portfolio · Quigley Discovery</title>
+<meta name="description" content="Spread Q$10 a week across Quigley Discovery's featured independent artists and watch them move with their real YouTube and Instagram growth. Q dollars have no cash value.">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .pf-page { padding-top: 56px; padding-bottom: 96px; max-width: 900px; }
+  .pf-page h1 { margin: 0 0 8px 0; font-size: clamp(36px, 6vw, 52px); color: var(--heading); }
+  .pf-page .lede { margin: 0 0 32px 0; font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 640px; }
+  .pf-totals { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px; color: var(--ink); }
+  .pf-totals b { font-size: 22px; }
+  .pf-small { font-size: 14px; color: var(--muted); margin: 0; }
+  .pf-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+</style>
+</head>
+<body>
+<div style="position: relative; overflow: hidden;">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <div class="nav">
+    <div class="wrap nav-inner">
+      <a href="/" class="brand"><span class="light">Quigley</span>&nbsp;<span class="accent">Discovery</span></a>
+      <a href="/#picks" style="font-size: 16px; font-weight: 700; color: var(--accent);">← Back to artists</a>
+    </div>
+  </div>
+
+  <div class="wrap pf-page">
+    <h1>Your Portfolio</h1>
+    <ul class="q-rules">
+      <li>Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund.</li>
+      <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
+      <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
+      <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
+      <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
+    </ul>
+    <div id="pf-root"><p class="loading">Loading…</p></div>
+  </div>
+</div>
+
+<script src="/play.js"></script>
+<script>
+(function () {
+  const { api, esc, money, signedMoney, pct, lockDay, crowdLine, stakesOf, indexFund } = QDPlay;
+  const root = document.getElementById("pf-root");
+  const next = new URLSearchParams(location.search).get("next") || "";
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+
+  function cls(x) { return x > 0.004 ? "up" : x < -0.004 ? "down" : ""; }
+
+  // ---- Logged out: log in / sign up --------------------------------------
+  function drawAuth() {
+    root.innerHTML = `
+      <div class="play-grid">
+        <div class="play">
+          <h3>Log in</h3>
+          <form id="login-form">
+            <label for="li-email">Email</label>
+            <input id="li-email" type="email" autocomplete="email" required>
+            <label for="li-pw">Password</label>
+            <input id="li-pw" type="password" autocomplete="current-password" required>
+            <button type="submit">Log in</button>
+            <p class="play-msg" id="li-msg"></p>
+          </form>
+        </div>
+        <div class="play">
+          <h3>Sign up</h3>
+          <form id="signup-form">
+            <label for="su-name">Display name</label>
+            <input id="su-name" type="text" autocomplete="nickname" maxlength="24" required>
+            <p class="pf-small">Shown on the leaderboard (you can opt out). Your email never is.</p>
+            <label for="su-email">Email</label>
+            <input id="su-email" type="email" autocomplete="email" required>
+            <label for="su-pw">Password (8+ characters)</label>
+            <input id="su-pw" type="password" autocomplete="new-password" minlength="8" required>
+            <label class="pf-check" style="font-weight:500;"><input type="checkbox" id="su-sub" style="width:auto;"> Email me the weekly picks and Q$ updates</label>
+            <button type="submit">Create account</button>
+            <p class="play-msg" id="su-msg"></p>
+          </form>
+        </div>
+      </div>
+      <div class="play" id="board"></div>`;
+    const done = () => { if (safeNext) location.href = safeNext; else load(); };
+    const wire = (formId, msgId, path, body) => {
+      document.getElementById(formId).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById(msgId);
+        msg.className = "play-msg"; msg.textContent = "One sec…";
+        try { await api(path, { method: "POST", json: body() }); done(); }
+        catch (err) { msg.className = "play-msg err"; msg.textContent = err.message; }
+      });
+    };
+    wire("login-form", "li-msg", "/api/login", () => ({
+      email: document.getElementById("li-email").value,
+      password: document.getElementById("li-pw").value,
+    }));
+    wire("signup-form", "su-msg", "/api/signup", () => ({
+      display_name: document.getElementById("su-name").value,
+      email: document.getElementById("su-email").value,
+      password: document.getElementById("su-pw").value,
+      subscribe: document.getElementById("su-sub").checked,
+    }));
+    drawBoard(document.getElementById("board"));
+  }
+
+  // ---- Leaderboard -------------------------------------------------------
+  async function drawBoard(el) {
+    let leaders = [];
+    try { leaders = (await api("/api/leaderboard")).leaders; } catch (e) { /* keep empty */ }
+    const rows = leaders.map((p, i) => `
+      <tr><td>${i + 1}</td><td>${esc(p.name)}</td><td class="num">${p.weeks}</td>
+      <td class="num">${money(p.put_in)}</td><td class="num">${money(p.value)}</td>
+      <td class="num ${cls(p.gain)}">${signedMoney(p.gain)}</td></tr>`).join("");
+    el.innerHTML = `
+      <p class="play-label">Leaderboard · all time</p>
+      ${leaders.length ? `<table><thead><tr><th>#</th><th>Name</th><th class="num">Weeks</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">Gain</th></tr></thead><tbody>${rows}</tbody></table>`
+        : `<p>No one on the board yet.</p>`}
+      <p class="pf-small">Ranked by gain. Only display names and totals are shown, never anyone's picks.</p>`;
+  }
+
+  // ---- Logged in ---------------------------------------------------------
+  function drawWeek(el, state) {
+    const a = state.artists;
+    let body;
+    if (!state.locked) {
+      const rows = a.map((x) => {
+        const room = x.stake + state.left;
+        const opts = [0, 1, 2, 3, 4, 5].filter((n) => n <= state.max_per_artist).map((n) =>
+          `<option value="${n}" ${n === x.stake ? "selected" : ""} ${n > room ? "disabled" : ""}>Q$${n}${n ? " · " + QDPlay.LEVELS[n] : ""}</option>`).join("");
+        return `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
+          <td class="num"><select data-slug="${esc(x.slug)}" aria-label="Q dollars for ${esc(x.name)}">${opts}</select></td>
+          <td class="num pf-small">${x.crowd_total ? `${money(x.crowd_total)} from ${x.crowd_fans}` : "none yet"}</td></tr>`;
+      }).join("");
+      body = `
+        <h3>This week: ${money(state.spent)} of ${money(state.budget)} in</h3>
+        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>You have ${money(state.left)} left. Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
+        <div class="links">
+          <button type="button" class="textlink" id="pf-index">Index fund: Q$${state.index_fund_each} in all five</button>
+          <button type="button" class="textlink muted" id="pf-clear">Clear my picks</button>
+        </div>`;
+    } else {
+      const rows = a.map((x) => `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
+        <td class="num">${money(x.stake)}</td>
+        <td class="num ${cls(x.value - x.stake)}">${money(x.value)}</td>
+        <td class="num pf-small">${x.youtube_pct != null ? esc(pct(x.youtube_pct)) : "n/a"}</td>
+        <td class="num pf-small">${x.instagram_pct != null ? esc(pct(x.instagram_pct)) : "n/a"}</td>
+        <td class="num pf-small">${x.change_pct != null ? esc(pct(x.change_pct)) : "waiting"}</td></tr>`).join("");
+      body = `
+        <h3>This week: ${money(state.spent)} in, worth ${money(state.value)} now</h3>
+        <table><thead><tr><th>Artist</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">YouTube</th><th class="num">Instagram</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>Picks are locked. Each one keeps moving with the artist's YouTube views and Instagram followers (averaged, then boosted ${state.boost}x).</p>`;
+    }
+    el.innerHTML = `<p class="play-label"><span>Q$ Discovery Currency</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="pf-msg"></p>`;
+    const msg = el.querySelector("#pf-msg");
+    const save = async (fn, ok) => {
+      msg.className = "play-msg"; msg.textContent = "Saving…";
+      try {
+        const s = await fn();
+        if (!s) { msg.textContent = ""; return; }
+        drawWeek(el, s); el.querySelector("#pf-msg").textContent = ok;
+        refreshTotals(s.week_of);
+      } catch (e) {
+        drawWeek(el, state);  // put the dropdowns back
+        const m = el.querySelector("#pf-msg");
+        m.className = "play-msg err"; m.textContent = e.message;
+      }
+    };
+    el.querySelectorAll("select[data-slug]").forEach((sel) => sel.addEventListener("change", () => {
+      const stakes = stakesOf(state);
+      stakes[sel.dataset.slug] = Number(sel.value);
+      save(() => api("/api/play", { method: "POST", json: { stakes } }), "Saved.");
+    }));
+    const idx = el.querySelector("#pf-index");
+    if (idx) idx.addEventListener("click", () => save(() => indexFund(state), "Index fund set."));
+    const clr = el.querySelector("#pf-clear");
+    if (clr) clr.addEventListener("click", () => save(() => api("/api/play", { method: "POST", json: { stakes: {} } }), "Cleared."));
+  }
+
+  function drawHistory(el, pf, currentWeek) {
+    const past = pf.weeks.filter((w) => w.week_of !== currentWeek);
+    const list = past.map((w) => `
+      <tr><td>Week of ${esc(w.week_of)}</td>
+      <td>${w.stakes.map((s) => `${esc(s.name)} ${money(s.amount)}`).join(", ")}</td>
+      <td class="num">${money(w.put_in)}</td><td class="num ${cls(w.value - w.put_in)}">${money(w.value)}</td></tr>`).join("");
+    el.innerHTML = `
+      <p class="play-label">All time</p>
+      <div class="pf-totals">
+        <span>Put in <b>${money(pf.put_in)}</b></span>
+        <span>Worth now <b>${money(pf.value)}</b></span>
+        <span>Gain <b class="${cls(pf.gain)}">${signedMoney(pf.gain)}</b></span>
+      </div>
+      ${past.length ? `<table><thead><tr><th>Week</th><th>Picks</th><th class="num">Put in</th><th class="num">Worth now</th></tr></thead><tbody>${list}</tbody></table>`
+        : `<p>Your past weeks show up here.</p>`}`;
+  }
+
+  function drawAccount(el, user) {
+    el.innerHTML = `
+      <p class="play-label">Account</p>
+      <p>Logged in as <b style="color:var(--ink)">${esc(user.display_name)}</b> (${esc(user.email)}).</p>
+      <label class="pf-check"><input type="checkbox" id="pf-board" ${user.on_leaderboard ? "checked" : ""}> Show my display name on the leaderboard</label>
+      <div class="links">
+        <button type="button" class="textlink" id="pf-logout">Log out</button>
+        <button type="button" class="textlink muted" id="pf-delete">Delete my account</button>
+      </div>
+      <p class="play-msg" id="acct-msg"></p>`;
+    const msg = el.querySelector("#acct-msg");
+    el.querySelector("#pf-board").addEventListener("change", async (e) => {
+      try { await api("/api/account", { method: "POST", json: { on_leaderboard: e.target.checked } }); msg.className = "play-msg"; msg.textContent = "Saved."; load(); }
+      catch (err) { msg.className = "play-msg err"; msg.textContent = err.message; }
+    });
+    el.querySelector("#pf-logout").addEventListener("click", async () => { await api("/api/logout", { method: "POST" }); load(); });
+    el.querySelector("#pf-delete").addEventListener("click", async () => {
+      const pw = prompt("This deletes your account and all your picks for good. Enter your password to confirm.");
+      if (!pw) return;
+      try { await api("/api/account", { method: "DELETE", json: { password: pw } }); load(); }
+      catch (err) { msg.className = "play-msg err"; msg.textContent = err.message; }
+    });
+  }
+
+  async function refreshTotals(week) {
+    const h = document.getElementById("pf-hist");
+    if (h) { try { drawHistory(h, await api("/api/portfolio"), week); } catch (e) { /* keep old */ } }
+    const b = document.getElementById("board");
+    if (b) drawBoard(b);
+  }
+
+  async function load() {
+    let state;
+    try { state = await api("/api/play"); }
+    catch (e) { root.innerHTML = `<p class="loading">Couldn't load. Is the server running?</p>`; return; }
+    if (!state.user) { drawAuth(); return; }
+    root.innerHTML = `<div class="play" id="pf-week"></div><div class="play" id="pf-hist"></div><div class="play" id="board"></div><div class="play" id="pf-acct"></div>`;
+    drawWeek(document.getElementById("pf-week"), state);
+    drawAccount(document.getElementById("pf-acct"), state.user);
+    refreshTotals(state.week_of);
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

@@ -77,6 +77,18 @@ scrobbles). Saved for 6h; error 29 blocks it for an hour.
 
 ---
 
+## iTunes Search API — song previews ✅ LIVE & FREE (no key)
+
+Powers the record player on profiles: up to 10 songs per artist with album
+art and a 30-second preview clip (Spotify's tier gives neither previews nor
+top tracks; Deezer's catalog missed most of our artists). `backend/previews.py`,
+fetched only in the scheduled refresh. Each artist's full catalog by Apple
+artist id (seed.py `APPLE_MUSIC_IDS`). Apple gives no popularity, so songs are
+ranked by the YouTube views of the matching video (saved uploads), then
+newest.
+
+---
+
 ## Not connected yet — options on the table
 
 These work but aren't wired in. Ask to add any of them.

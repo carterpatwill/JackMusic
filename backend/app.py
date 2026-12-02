@@ -88,6 +88,15 @@ def scheduled_refresh():
                 print(f"Chart cache for {a['slug']} skipped: {type(e).__name__}")
         result = refresh.refresh_week()
         result["charts_warmed"] = warmed
+        try:  # song previews for the profile record players (iTunes, daily)
+            from . import previews
+
+            conn = db.connect()
+            all_artists = [dict(r) for r in conn.execute("SELECT * FROM artists").fetchall()]
+            conn.close()
+            result["previews_fetched"] = previews.refresh_due(all_artists, db.latest_week())
+        except Exception as e:  # noqa: BLE001
+            print(f"Song previews skipped: {type(e).__name__}")
     return result
 
 
@@ -175,6 +184,72 @@ def api_artist(slug: str):
     )
     return {"slug": a["slug"], "name": a["name"], "week_of": a["week_of"],
             "bio": a.get("bio") or "", "stats": stats}
+
+
+@app.get("/api/artist/{slug}/top-reels")
+def api_top_reels(slug: str):
+    """The 5 reels in the artist's homepage phone: the hand-picked music reels
+    in seed.MUSIC_REELS (most viewed first), else their 5 most-viewed reels.
+    From the profile the scheduled refresh already saved (no API calls)."""
+    a = db.get_artist(slug)
+    if not a:
+        raise HTTPException(status_code=404, detail="Unknown artist.")
+    from . import instagram, seed
+
+    user = instagram.username_from_url(a.get("instagram_url"))
+    saved = db.cache_get(f"instagram:profile:{user}") if user else None
+    posts = [p for p in ((saved or {}).get("posts") or []) if p.get("url")]
+    code_of = lambda p: p["url"].rstrip("/").split("/")[-1]
+    picked = getattr(seed, "MUSIC_REELS", {}).get(slug)
+    if picked:
+        by_code = {code_of(p): p for p in posts}
+        reels = [by_code.get(c) or {"url": f"https://www.instagram.com/reel/{c}/", "views": 0} for c in picked]
+    else:
+        reels = [p for p in posts if p.get("type") == "reel" and p.get("views")]
+    reels.sort(key=lambda p: -(p.get("views") or 0))
+    out = []
+    for i, p in enumerate(reels[:5], 1):
+        url = p["url"] if p["url"].endswith("/") else p["url"] + "/"
+        out.append({"rank": i, "url": url, "embed": url + "embed",
+                    "views": p.get("views") or 0, "caption": p.get("caption") or "",
+                    "posted": (p.get("timestamp") or "")[:10]})
+    return {"username": user, "reels": out}
+
+
+@app.get("/api/artist/{slug}/hero-reel")
+def api_hero_reel(slug: str, code: Optional[str] = None):
+    """The video to play behind a profile's top section: the hand-picked reel
+    (?code=<post code>) if its video link is saved, else the most-viewed reel
+    that has one. From the saved Instagram profile only (no API calls).
+    {"video": None} when there's nothing to play."""
+    a = db.get_artist(slug)
+    if not a:
+        raise HTTPException(status_code=404, detail="Unknown artist.")
+    from . import instagram
+
+    user = instagram.username_from_url(a.get("instagram_url"))
+    saved = db.cache_get(f"instagram:profile:{user}") if user else None
+    posts = [p for p in ((saved or {}).get("posts") or []) if p.get("video")]
+    pick = None
+    if code:
+        pick = next((p for p in posts if f"/{code}/" in (p.get("url") or "")), None)
+    if not pick:
+        reels = sorted((p for p in posts if p.get("type") == "reel"), key=lambda p: -(p.get("views") or 0))
+        pick = reels[0] if reels else None
+    if not pick:
+        return {"video": None}
+    return {"video": pick["video"], "thumb": pick.get("thumb"), "url": pick.get("url"), "username": user}
+
+
+@app.get("/api/artist/{slug}/tracks")
+def api_tracks(slug: str):
+    """Songs for the profile record player: up to 10 with album art and a
+    30-second preview (saved iTunes data; no API calls here)."""
+    from . import previews
+
+    if not db.get_artist(slug):
+        raise HTTPException(status_code=404, detail="Unknown artist.")
+    return {"tracks": previews.saved(slug)}
 
 
 @app.get("/api/covers")

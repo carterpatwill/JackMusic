@@ -1,0 +1,156 @@
+// The reels phone: a phone frame you scroll through, showing an artist's 5
+// most-viewed Instagram Reels in order (#1 = most viewed). Used on the
+// homepage artist cards. Data: /api/artist/<slug>/top-reels (saved
+// Instagram data; no API calls).
+//
+// Embedded Instagram players swallow scrolling, so each reel has a
+// see-through cover: scroll over it to move through the phone like a feed,
+// tap it to play that reel. Only the current reel and the next one load a
+// player, so a page with several phones stays light.
+//
+//   QDPhone.mount(el, slug, { fallback: "<html if the artist has no reels>" })
+(function () {
+  const CSS = `
+.qp { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.qp-phone { position: relative; width: 280px; max-width: 100%; height: 560px; border-radius: 42px; background: #0E0E0E; padding: 11px; box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #2A2A2A; }
+.qp-notch { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 90px; height: 22px; background: #0E0E0E; border-radius: 0 0 13px 13px; z-index: 3; }
+.qp-screen { width: 100%; height: 100%; border-radius: 32px; overflow-y: auto; scroll-snap-type: y mandatory; background: #FFFFFF; scrollbar-width: none; scroll-behavior: smooth; }
+.qp-screen::-webkit-scrollbar { display: none; }
+.qp-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; background: #FFFFFF; }
+.qp-slide iframe { width: 100%; height: 100%; border: 0; display: block; }
+.qp-cover { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; border: 0; padding: 0; }
+.qp-slide.playing .qp-cover { display: none; }
+.qp-rank { position: absolute; top: 70px; left: 10px; z-index: 2; pointer-events: none; font-family: 'Archivo Black', sans-serif; font-size: 14px; color: #FFFFFF; background: rgba(17,17,17,0.8); padding: 4px 10px; border-radius: 999px; }
+.qp-bar { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.qp-bar button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(127,127,127,0.4); background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
+.qp-bar button:disabled { opacity: 0.3; cursor: default; }
+.qp-now { min-width: 120px; text-align: center; font-weight: 700; }
+.qp-now small { display: block; font-weight: 500; font-size: 12px; opacity: 0.7; }`;
+  function css() {
+    if (document.getElementById("qp-css")) return;
+    const st = document.createElement("style");
+    st.id = "qp-css";
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const views = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"
+    : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "K" : String(n);
+
+  // Only one reel plays at a time, across every phone on the page. A website
+  // can't pause Instagram's player, but reloading it stops it, so starting a
+  // reel reloads whichever one was playing (and moving off a reel stops it).
+  let nowPlaying = null;  // the slide whose player was started
+  function stop(slide) {
+    if (!slide) return;
+    slide.classList.remove("playing");
+    const f = slide.querySelector("iframe");
+    if (f) f.src = f.src;  // reload = stop
+    if (nowPlaying === slide) nowPlaying = null;
+  }
+  function start(slide) {
+    if (nowPlaying && nowPlaying !== slide) stop(nowPlaying);
+    slide.classList.add("playing");  // cover steps aside so taps reach the player
+    nowPlaying = slide;
+  }
+
+  // Instagram's player tells the page how tall its content is (a "MEASURE"
+  // message). Stretched taller than that, it lays out wrong (wide videos get
+  // black bars and its "View more on Instagram" band lands on the video), so
+  // size each player to the height it asks for.
+  window.addEventListener("message", (e) => {
+    if (!/instagram\.com$/.test(new URL(e.origin).hostname)) return;
+    let d = e.data;
+    try { if (typeof d === "string") d = JSON.parse(d); } catch (err) { return; }
+    const h = d && d.type === "MEASURE" && d.details && d.details.height;
+    if (!h) return;
+    document.querySelectorAll(".qp-slide iframe").forEach((f) => {
+      if (f.contentWindow === e.source) f.style.height = h + "px";
+    });
+  });
+
+  function build(el, reels) {
+    el.innerHTML = `
+      <div class="qp">
+        <div class="qp-phone">
+          <div class="qp-notch" aria-hidden="true"></div>
+          <div class="qp-screen" tabindex="0" aria-label="Top ${reels.length} reels, scroll for the next">
+            ${reels.map((r) => `
+              <div class="qp-slide" data-i="${r.rank - 1}" data-src="${esc(r.embed)}">
+                <span class="qp-rank">#${r.rank}</span>
+                <button class="qp-cover" type="button" aria-label="Play reel #${r.rank}"></button>
+              </div>`).join("")}
+          </div>
+        </div>
+        <div class="qp-bar">
+          <button type="button" data-step="-1" aria-label="Previous reel">↑</button>
+          <span class="qp-now"></span>
+          <button type="button" data-step="1" aria-label="Next reel">↓</button>
+        </div>
+      </div>`;
+    const screen = el.querySelector(".qp-screen");
+    const slides = [...el.querySelectorAll(".qp-slide")];
+    const now = el.querySelector(".qp-now");
+    const [up, down] = el.querySelectorAll(".qp-bar button");
+    let current = -1;
+
+    function load(i) {  // create the Instagram player only when needed
+      const s = slides[i];
+      if (!s || s.querySelector("iframe")) return;
+      const f = document.createElement("iframe");
+      f.src = s.dataset.src;
+      f.title = `Reel #${i + 1}`;
+      f.setAttribute("scrolling", "no");
+      f.setAttribute("allowtransparency", "true");
+      f.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
+      // Instagram's player lays out wrong below ~326px wide (its "View more
+      // on Instagram" box lands on the video), so render it at 326px and
+      // shrink it to the phone's screen.
+      const k = Math.min(1, s.clientWidth / 326);
+      f.style.width = "326px";
+      f.style.height = (s.clientHeight / k) + "px";
+      f.style.transform = `scale(${k})`;
+      f.style.transformOrigin = "0 0";
+      s.insertBefore(f, s.firstChild);
+    }
+    function mark(i) {
+      if (i === current) return;
+      current = i;
+      load(i); load(i + 1);
+      if (nowPlaying && slides.includes(nowPlaying) && nowPlaying !== slides[i]) stop(nowPlaying);
+      const r = reels[i];
+      now.innerHTML = `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`;
+      up.disabled = i === 0;
+      down.disabled = i === slides.length - 1;
+    }
+    function go(i) {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      screen.scrollTo({ top: slides[i].offsetTop, behavior: "smooth" });
+      mark(i);
+    }
+    screen.addEventListener("scroll", () => mark(Math.round(screen.scrollTop / screen.clientHeight)), { passive: true });
+    el.querySelectorAll(".qp-cover").forEach((b) => b.addEventListener("click", () => {
+      const s = b.closest(".qp-slide");
+      mark(Number(s.dataset.i));
+      start(s);
+    }));
+    [up, down].forEach((b) => b.addEventListener("click", () => go(current + Number(b.dataset.step))));
+    screen.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); go(current + 1); }
+      if (e.key === "ArrowUp") { e.preventDefault(); go(current - 1); }
+    });
+    mark(0);
+  }
+
+  function mount(el, slug, opts) {
+    css();
+    const fallback = (opts && opts.fallback) || "";
+    fetch(`/api/artist/${encodeURIComponent(slug)}/top-reels`)
+      .then((r) => (r.ok ? r.json() : { reels: [] }))
+      .then((d) => { if ((d.reels || []).length) build(el, d.reels); else el.innerHTML = fallback; })
+      .catch(() => { el.innerHTML = fallback; });
+  }
+
+  window.QDPhone = { mount };
+})();

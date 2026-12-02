@@ -70,6 +70,37 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (publish date + current views; Topic channels fall back to search), Spotify
   release dates, and stored snapshots. YouTube gives no past view counts, so
   only the snapshot line is true growth over time.
+- `frontend/reels-phone.js` — the scrollable phone on each homepage artist
+  card: 5 music reels per artist, hand-picked in seed.py `MUSIC_REELS`
+  (about the music, and checked to play on other sites; Instagram blocks
+  embedding reels that use licensed music). Only one reel plays at a time.
+  `GET /api/artist/{slug}/top-reels`, saved data only. **Add 5 for each new
+  week's artists** (else they get their top 5 by views). Profiles show the
+  hand-picked reel (app.js `REELS`) top right, with a flat Spotify player
+  under the text; profile-hero.js can play that reel behind the top section.
+- `frontend/bill.js` — the Q dollar bill: a simple black-and-white,
+  hand-drawn-looking play bill per artist each week (name in their font, big
+  Q, "In Independents We Trust", Q$1 corner) in a spinning stack you can flip
+  through. **Parked (Dec 2026): on no page**, the owner didn't like it yet.
+  To bring back: `<div class="qbills" id="q-bills"></div>`, `bill.js`, and
+  `QDBill.mountWeek(...)` on q-dollars.html (CSS is in styles.css).
+- `frontend/record.js` + `backend/previews.py` — the record player on each
+  profile (replaces the flat Spotify box): drag a song onto the turntable (or
+  tap it) to play its 30-second preview with the cover on the spinning vinyl.
+  Songs + previews from Apple's free iTunes Search API (no key), fetched only
+  in the scheduled refresh (daily for this week's artists), saved in api_cache;
+  `GET /api/artist/{slug}/tracks`. Full Apple catalog via seed.py
+  `APPLE_MUSIC_IDS` (**add one for each new artist**; Apple's name search
+  only returns a slice), ranked by the YouTube views of the matching saved
+  upload, then newest. Hand-pick songs in seed.py `SONG_PICKS` (add / drop by
+  title). Fewer than 3 songs: Spotify box stays.
+- `frontend/one-player.js` — one sound at a time on profiles: starting the
+  reel, Spotify, YouTube or the record player stops the others (iframes are
+  noticed by focus; YouTube paused via enablejsapi, Instagram/Spotify
+  reloaded; record.js joins via `qd:sound-start` / `qd:stop-sounds`).
+  New profile pages need this script.
+- `frontend/covers.js` — moving album covers: the homepage hero wall and the
+  small strip atop each profile (`GET /api/covers`, saved Spotify data).
 - `frontend/q-dollars.html` — the Q Dollars page (menu "Q Dollars"): rules,
   this week's crowd picks + leaderboard (`home-play.js`), and the trends chart.
 - `frontend/trends.js` — the trends chart on q-dollars.html: growth % over
@@ -113,8 +144,9 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   Email + password (PBKDF2), session cookie `qd_session`. Tables `users`,
   `sessions`, `investments`, `confirmations` (a user's "Confirm my picks"
   for a week; confirmed picks can't change) in db.py. Portfolio growth
-  chart: `GET /api/portfolio/history`. Profile pages show "your Q$" via
-  `frontend/profile-q.js` (needs the `data-artist-q` slot). Display names are public, so
+  chart: `GET /api/portfolio/history`. `frontend/profile-q.js` (a "your Q$"
+  line, needs a `data-artist-q` slot) is no longer on profiles; see future
+  work. Display names are public, so
   `backend/names.py` refuses profane/sexual/hateful names, site/staff names
   and artist names at sign-up; fix misses with `python -m backend.play
   --rename "Old" "New"` or `--hide "Name"` (add USE_LIVE_DB=1 for the live DB).
@@ -164,6 +196,11 @@ enforces:
   pages/Linktree over API calls) and stop at the first 429.
 
 ## Known caveats / future work
+
+- **Mark your investment on artist profiles.** The old text line ("You put
+  Q$2 into ... Worth Q$2 now", `profile-q.js`) was removed from profiles in
+  Dec 2026 as too confusing. Still to figure out: a simpler way to show a
+  signed-in user that they've backed this artist.
 
 - Spotify's API does **not** expose "monthly listeners" (only followers +
   popularity). Monthly listeners would need a paid provider (Chartmetric,

@@ -451,3 +451,52 @@ a:hover { opacity: 0.8; }
 .q-fine .play-label { margin-bottom: 8px; }
 .q-fine ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--muted); }
 .q-fine li { margin-bottom: 4px; }
+
+/* Homepage: one big line into the Q Dollars page. */
+.q-intro-big { display: inline-block; font-family: 'Archivo Black', sans-serif; font-size: clamp(26px, 3.6vw, 42px); line-height: 1.15; color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 8px; text-decoration-color: var(--green-deep); }
+.q-intro-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.q-intro-note { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Homepage cards: the reels phone (reels-phone.js) in place of one reel. */
+.feat .qp-bar { color: #FFFFFF; }
+.reel-card .phone-mount { padding: 20px 12px 14px; background: linear-gradient(180deg, #ECECEC, #F7F7F7); border-bottom: 1px solid var(--line); }
+.reel-card .phone-mount .reel-window { margin: -20px -12px -14px; width: calc(100% + 24px); }
+.reel-card .qp-phone { width: 250px; height: 500px; }
+
+/* Homepage cards: fanned stack of the artist's 3 photos by their name. */
+.photo-stack { position: relative; display: inline-block; width: 64px; height: 64px; flex: 0 0 auto; margin: 0 40px 0 4px; }
+.photo-stack img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 3px solid #FFFFFF; box-shadow: 0 6px 16px rgba(0,0,0,0.25); transition: transform 0.6s ease, z-index 0s 0.3s; }
+.photo-stack img[data-pos="0"] { z-index: 3; transform: rotate(-6deg); }
+.photo-stack img[data-pos="1"] { z-index: 2; transform: translateX(14px) rotate(6deg); }
+.photo-stack img[data-pos="2"] { z-index: 1; transform: translateX(26px) rotate(15deg); }
+.photo-stack:hover img[data-pos="1"] { transform: translateX(30px) rotate(8deg); }
+.photo-stack:hover img[data-pos="2"] { transform: translateX(56px) rotate(16deg); }
+.feat .photo-stack { width: 88px; height: 88px; align-self: center; }
+.reel-sub-row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reel-sub-row .photo-stack { width: 52px; height: 52px; margin: 0 30px 0 0; }
+@media (prefers-reduced-motion: reduce) { .photo-stack img { transition: none; } }
+
+/* Q dollar bills (bill.js): this week's 5 in a stack that spins itself.
+   data-pos 0 = front; the rest fan out behind it. */
+.qbill { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 20px rgba(20,20,20,0.25)); }
+.qbills-deck { position: relative; height: 250px; margin: 10px 0 24px; }
+.qbills-deck .qbill-link { position: absolute; left: 50%; top: 20px; width: 420px; margin-left: -210px; transition: transform 0.8s cubic-bezier(.2,.8,.2,1), opacity 0.8s ease; }
+.qbill-link[data-pos="0"] { z-index: 5; transform: rotate(-2deg); }
+.qbill-link[data-pos="1"] { z-index: 4; transform: translateX(150px) rotate(7deg) scale(0.86); }
+.qbill-link[data-pos="2"] { z-index: 3; transform: translateX(270px) rotate(13deg) scale(0.74); opacity: 0.9; }
+.qbill-link[data-pos="3"] { z-index: 3; transform: translateX(-270px) rotate(-13deg) scale(0.74); opacity: 0.9; }
+.qbill-link[data-pos="4"] { z-index: 4; transform: translateX(-150px) rotate(-7deg) scale(0.86); }
+.qbills-deck .qbill-link[data-pos="0"]:hover { transform: rotate(0deg) scale(1.04); }
+@media (max-width: 700px) {
+  .qbills-deck { height: 170px; }
+  .qbills-deck .qbill-link { width: 280px; margin-left: -140px; top: 14px; }
+  .qbill-link[data-pos="1"] { transform: translateX(70px) rotate(7deg) scale(0.84); }
+  .qbill-link[data-pos="2"] { transform: translateX(120px) rotate(12deg) scale(0.7); }
+  .qbill-link[data-pos="3"] { transform: translateX(-120px) rotate(-12deg) scale(0.7); }
+  .qbill-link[data-pos="4"] { transform: translateX(-70px) rotate(-7deg) scale(0.84); }
+}
+.qbills-deck:focus-visible { outline: 2px solid var(--green-deep); outline-offset: 6px; border-radius: 12px; }
+.qbills-deck .qbill-link:not([data-pos="0"]) { cursor: pointer; }
+.qbills-controls { display: flex; justify-content: center; gap: 14px; margin: -6px 0 28px; }
+.qbills-controls button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+.qbills-controls button:hover { border-color: var(--ink); }

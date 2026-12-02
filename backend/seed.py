@@ -115,3 +115,42 @@ ARTISTS = [
         "sort_order": 4,
     },
 ]
+
+# The 5 Instagram reels in each artist's phone on the homepage (post codes,
+# from instagram.com/reel/<code>/). Hand-picked: about the music (releases,
+# music videos, live), different songs where possible, and checked to play on
+# other sites (Instagram blocks embedding reels that use licensed music; those
+# show only "Watch on Instagram"; and some wide videos get Instagram's "View
+# more on Instagram" band drawn across the video, so look at each one at
+# instagram.com/reel/<code>/embed in a ~326px-wide frame). Keep earlier weeks' entries; add the new
+# week's artists. An artist missing here gets their top 5 reels by views.
+MUSIC_REELS = {
+    "kid-apollo": ["DDHzM2QM1-a", "DYzvB2nI3ZX", "DGyUWg3sSdp", "DWPCZ97CP5P", "DeZracvotyx"],
+    "lost-coop": ["DXkUEfXESco", "DXrM1dyEShK", "DVqtdlPke4h", "DaLwscGOpis", "DWOjl1fRiAA"],
+    "kadockartel": ["DfjJZ6EA_7L", "DgVsK52A_OP", "DeNEJFHA6Fa", "DdUbb7-gchX", "DdmcUSHAbo9"],
+    "scotty-apex": ["DaViB-bB9e4", "DYoHH_rMkHy", "DSsIUu3kZF1", "DfKp7pyh2oa", "DW4IEEMGBGq"],
+    "heartbleeder": ["DerNrWiiqFO", "DeZ3073iE9X", "Dc6pUxcCVTC", "DdhRiX6KPEN", "DdI9UiviPe4"],
+}
+
+# Songs on each artist's record player (profile pages), on top of what the site
+# picks on its own (their most-viewed songs on YouTube, then newest): "add"
+# titles go first, "drop" titles come off. Titles as Apple spells them; case,
+# punctuation and "(feat. ...)" ignored. Takes effect at the next scheduled
+# refresh (drops at once).
+SONG_PICKS = {
+    "kid-apollo": {"add": ["river", "i let the sun back in"]},
+    "lost-coop": {"add": ["in the hills"], "drop": ["save me"]},
+    "kadockartel": {"add": ["Kiss N Tell"]},
+    "scotty-apex": {"add": ["ESCAPE THE FATE Pt. 2"]},
+    "heartbleeder": {"add": ["piss off"]},
+}
+
+# Each artist's Apple Music artist id (music.apple.com/us/artist/<name>/<id>),
+# so the record player gets their full catalog. Checked by matching their Apple
+# releases to their Spotify ones (several share a name with other acts). Keep
+# earlier weeks' entries; add the new week's artists.
+APPLE_MUSIC_IDS = {
+    "kid-apollo": 1296091045, "lost-coop": 1483788180, "kadockartel": 1709670203,
+    "scotty-apex": 1094752333, "heartbleeder": 1862162501, "arze": 1811294417,
+    "doov": 1356315240, "ian-bolen": 1502953579, "themba": 1645549963, "tomb": 1508561866,
+}

@@ -79,8 +79,6 @@
     if (state && state.user) {
       const nav = document.getElementById("nav-account");
       if (nav) nav.textContent = "Your portfolio";
-      const cta = document.getElementById("q-intro-cta");
-      if (cta) cta.textContent = state.locked || state.confirmed ? "See your portfolio →" : (state.spent ? "Change or confirm your picks →" : "Make your picks →");
     }
     const lockedEl = document.getElementById("q-locked");
     if (lockedEl && state && !state.user) drawLocked(lockedEl, state);

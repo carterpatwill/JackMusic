@@ -24,7 +24,11 @@ GRAPH = "https://graph.facebook.com"
 TIMEOUT = 20
 _TTL = 12 * 3600  # Meta allows few calls per hour for new apps; cache generously
 
-POST_FIELDS = "timestamp,like_count,comments_count,view_count,media_type,media_product_type,permalink,caption"
+# media_url / thumbnail_url: the reel's video file and cover image, for the
+# reel playing behind each profile's top section. Same call, no extra cost.
+# (Instagram leaves media_url out for some posts, e.g. ones with licensed
+# music, and the links expire after a while; the 12-hour refetch renews them.)
+POST_FIELDS = "timestamp,like_count,comments_count,view_count,media_type,media_product_type,permalink,caption,media_url,thumbnail_url"
 
 
 class InstagramError(RuntimeError):
@@ -114,6 +118,8 @@ def _fetch_profile(username, max_posts):
             "views": p.get("view_count"),
             "type": "reel" if p.get("media_product_type") == "REELS" else (p.get("media_type") or "").lower(),
             "url": p.get("permalink"),
+            "video": p.get("media_url") if p.get("media_type") == "VIDEO" else None,
+            "thumb": p.get("thumbnail_url"),
             "caption": caption[:90],
         })
     out["posts"].sort(key=lambda p: p["timestamp"] or "")

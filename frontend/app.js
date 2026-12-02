@@ -153,11 +153,24 @@ function statsRow(a) {
     : `<div class="card-stats">${cells}</div>`;
 }
 
-// The blurb is a link to the full profile too, ending in "Read more".
-function bioLink(a, cls) {
-  if (!a.bio) return "";
-  if (!a.profile_href) return `<p class="${cls}">${esc(a.bio)}</p>`;
-  return `<p class="${cls}"><a class="bio-link" href="${esc(a.profile_href)}">${esc(a.bio)} <span class="read-more">Read more →</span></a></p>`;
+// A little fanned stack of the artist's 3 profile photos next to their name.
+// Every few seconds the top photo slides to the back (shufflePhotoStacks).
+function photoStack(a) {
+  const imgs = [1, 2, 3].map((n, i) =>
+    `<img src="/assets/profile-photos/${esc(a.slug)}-${n}.jpg" alt="" loading="lazy" data-pos="${i}" onerror="this.remove()">`).join("");
+  const href = a.profile_href || "#";
+  return `<a class="photo-stack" href="${esc(href)}" aria-label="${esc(a.name)} photos, full profile">${imgs}</a>`;
+}
+
+function shufflePhotoStacks() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  setInterval(() => {
+    document.querySelectorAll(".photo-stack:not(:hover)").forEach((st) => {
+      const imgs = [...st.querySelectorAll("img")];
+      if (imgs.length < 2) return;
+      imgs.forEach((img) => { img.dataset.pos = String((Number(img.dataset.pos) + imgs.length - 1) % imgs.length); });
+    });
+  }, 2600);
 }
 
 function featuredCard(a) {
@@ -167,14 +180,14 @@ function featuredCard(a) {
         <span class="feat-eyebrow">★ Featured Pick</span>
         <div class="feat-title">
           <h3 class="feat-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
+          ${photoStack(a)}
           ${profileButton(a)}
         </div>
       </div>
-      <div class="feat-reel">${reel(a)}</div>
+      <div class="feat-reel phone-mount" data-slug="${esc(a.slug)}"></div>
       <div class="feat-info">
         ${genreLabel(a)}
         ${statsRow(a)}
-        ${bioLink(a, "feat-bio")}
       </div>
     </div>`;
 }
@@ -184,13 +197,15 @@ function gridCard(a) {
     <div class="reel-card">
       <div class="reel-head">
         <h3 class="reel-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
-        ${profileButton(a)}
+        <div class="reel-sub-row">
+          ${profileButton(a)}
+          ${photoStack(a)}
+        </div>
       </div>
-      ${reel(a)}
+      <div class="phone-mount" data-slug="${esc(a.slug)}"></div>
       <div class="reel-info">
         ${genreLabel(a)}
         ${statsRow(a)}
-        ${bioLink(a, "reel-bio")}
       </div>
     </div>`;
 }
@@ -211,6 +226,16 @@ async function loadArtists() {
 
     featuredEl.innerHTML = featured ? featuredCard(featured) : "";
     gridEl.innerHTML = others.map(gridCard).join("");
+    shufflePhotoStacks();
+    // Each card's phone: the artist's top 5 reels (reels-phone.js). An artist
+    // with no saved reels keeps the single reel / Spotify player instead.
+    const bySlug = Object.fromEntries(artists.map((a) => [a.slug, a]));
+    document.querySelectorAll(".phone-mount").forEach((el) => {
+      const a = bySlug[el.dataset.slug];
+      if (!a) return;
+      if (window.QDPhone) QDPhone.mount(el, a.slug, { fallback: reel(a) });
+      else el.innerHTML = reel(a);
+    });
   } catch (e) {
     featuredEl.innerHTML = `<p class="loading">Couldn't load artists. Is the server running?</p>`;
   }

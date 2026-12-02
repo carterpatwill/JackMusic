@@ -19,6 +19,11 @@
   .pf-totals { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px; color: var(--ink); }
   .pf-totals b { font-size: 22px; }
   .pf-small { font-size: 14px; color: var(--muted); margin: 0; }
+  .pf-page h1 { margin-bottom: 4px; }
+  .pf-kicker { font-family: 'Archivo Black', sans-serif; font-size: clamp(18px, 2.4vw, 24px); color: var(--green-deep); margin: 0 0 16px 0; }
+  .pf-page .lede .textlink { font-size: 15px; white-space: nowrap; }
+  .pf-how { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
+  .pf-how .q-rules { margin-bottom: 0; }
   .pf-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
 </style>
 </head>
@@ -36,15 +41,20 @@
 
   <div class="wrap pf-page">
     <h1>Your Portfolio</h1>
-    <ul class="q-rules">
-      <li>Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund.</li>
-      <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
-      <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
-      <li>Confirm your picks early and they start growing the next day, when the market opens at midnight (Pacific).</li>
-      <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
-      <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
-    </ul>
+    <p class="pf-kicker">Invest in the Artist Stock Market</p>
+    <p class="lede">Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
     <div id="pf-root"><p class="loading">Loading…</p></div>
+
+    <div id="how-it-works" class="pf-how">
+      <h2 class="sub-heading">How it works</h2>
+      <ul class="q-rules">
+        <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
+        <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
+        <li>Confirm your picks early and they start growing the next day, when the market opens at midnight (Pacific).</li>
+        <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
+        <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
+      </ul>
+    </div>
   </div>
 </div>
 

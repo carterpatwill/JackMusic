@@ -31,9 +31,17 @@
   .ar-filter { margin-top: 28px; display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
   .ar-filter select { font: inherit; font-weight: 600; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
 
-  .ar-body { padding-top: 24px; padding-bottom: 80px; min-height: 40vh; }
-  .ar-week { margin-top: 40px; scroll-margin-top: 90px; }
-  .ar-week h2 { font-family: 'Sorean', serif; font-size: clamp(24px, 3vw, 30px); color: var(--heading); margin: 0 0 4px 0; }
+  .ar-body { padding-top: 16px; padding-bottom: 80px; min-height: 40vh; }
+  .ar-week { scroll-margin-top: 90px; }
+  .ar-week { margin-top: 0; border-bottom: 1px solid var(--line); }
+  .ar-week > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 22px 0; }
+  .ar-week > summary::-webkit-details-marker { display: none; }
+  .ar-week h2 { font-family: 'Sorean', serif; font-size: clamp(24px, 3vw, 30px); color: var(--heading); margin: 0; }
+  .ar-count { font-size: 15px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .ar-count::after { content: " ▾"; display: inline-block; transition: transform 0.15s ease; }
+  .ar-week[open] .ar-count::after { transform: rotate(180deg); }
+  .ar-week[open] > summary { padding-bottom: 12px; }
+  .ar-week .ar-list { margin-bottom: 24px; }
 
   .ar-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
   .ar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); }
@@ -66,7 +74,7 @@
 
   <div class="wrap ar-hero">
     <h1 class="ar-title">Previous weeks</h1>
-    <p class="ar-sub">Every artist I've picked, newest week first.</p>
+    <p class="ar-sub">Every artist I've picked, newest week first. Open a week to see its artists.</p>
     <label class="ar-filter" id="ar-filter" hidden>Sound
       <select id="genre"><option value="">All</option></select>
     </label>
@@ -111,10 +119,12 @@
         .filter((a) => !g || a.tag === g)
         .sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0));
       if (!list.length) return "";
-      return `<section class="ar-week" id="week-${w.week_of}">
-        <h2>${esc(weekLabel(w.week_of))}</h2>
+      // Collapsed by default; a genre filter opens the weeks that match.
+      const open = g ? " open" : "";
+      return `<details class="ar-week" id="week-${w.week_of}"${open}>
+        <summary><h2>${esc(weekLabel(w.week_of))}</h2><span class="ar-count">${list.length} ${list.length === 1 ? "artist" : "artists"}</span></summary>
         <ul class="ar-list">${list.map(row).join("")}</ul>
-      </section>`;
+      </details>`;
     }).join("");
     $("ar-body").innerHTML = html || `<p class="ar-empty">No artists with that sound yet.</p>`;
     balanceNames();
@@ -164,7 +174,7 @@
 
       // Old links like #week=2026-11-16 jump to that week.
       const want = new URLSearchParams(location.hash.slice(1)).get("week");
-      if (want && $("week-" + want)) $("week-" + want).scrollIntoView();
+      if (want && $("week-" + want)) { $("week-" + want).open = true; $("week-" + want).scrollIntoView(); }
     } catch (e) {
       $("ar-body").innerHTML = `<p class="ar-empty">Couldn't load previous weeks.</p>`;
     }

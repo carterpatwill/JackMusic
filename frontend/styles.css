@@ -500,3 +500,46 @@ a:hover { opacity: 0.8; }
 .qbills-controls { display: flex; justify-content: center; gap: 14px; margin: -6px 0 28px; }
 .qbills-controls button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
 .qbills-controls button:hover { border-color: var(--ink); }
+
+/* Q Dollars market board (home-play.js): artists as stocks */
+.mkt-card { margin-top: 8px; }
+.mkt-head .play-label { margin-bottom: 4px; }
+.mkt-state { font-size: 12px; letter-spacing: 0.06em; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.mkt-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9A9A9A; }
+.mkt-state.open { color: var(--green-deep); }
+.mkt-state.open::before { background: #2EB91F; box-shadow: 0 0 0 3px rgba(46,185,31,0.18); }
+.mkt-note { margin: 0; font-size: 14px; color: var(--muted); }
+.mkt { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.mkt-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) 112px 92px 74px 74px minmax(120px, auto); align-items: center; gap: 12px; padding: 12px 6px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: background 0.15s ease; }
+a.mkt-row:hover { background: rgba(20,20,20,0.035); }
+.mkt-index { background: rgba(20,20,20,0.03); }
+.mkt-sym { display: flex; flex-direction: column; min-width: 0; }
+.mkt-sym b { font-family: 'Archivo Black', sans-serif; font-size: 17px; letter-spacing: 0.04em; }
+.mkt-sym small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt-price { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.mkt-col { display: flex; flex-direction: column; align-items: flex-end; }
+.mkt-col small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.mkt-chg { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.mkt-chg.up { color: var(--green-deep); }
+.mkt-chg.down { color: #B3261E; }
+.mkt-act { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.mkt-mine { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.mkt-btn { font-size: 14px; font-weight: 700; color: #FFFFFF; background: #111111; padding: 7px 14px; border-radius: 8px; white-space: nowrap; }
+a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
+.spark { display: block; overflow: visible; }
+.spark polyline { stroke: #9A9A9A; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark.up polyline { stroke: var(--green-deep); }
+.spark.down polyline { stroke: #B3261E; }
+.spark-base { stroke: rgba(20,20,20,0.25); stroke-width: 1; stroke-dasharray: 2 3; }
+@media (max-width: 700px) {
+  .mkt-row { grid-template-columns: 1fr 84px auto; grid-template-areas: "sym spark price" "sym wk today" "act act act"; row-gap: 4px; padding: 12px 2px; }
+  .mkt-sym { grid-area: sym; }
+  .mkt-spark { grid-area: spark; }
+  .mkt-spark .spark { width: 84px; height: 28px; }
+  .mkt-price { grid-area: price; font-size: 16px; }
+  .mkt-row > .mkt-col:not(.mkt-wk) { grid-area: today; }
+  .mkt-wk { grid-area: wk; }
+  .mkt-act { grid-area: act; justify-content: flex-start; }
+  .mkt-index .mkt-act { display: none; }
+  .mkt-col { flex-direction: row; gap: 6px; align-items: baseline; }
+}

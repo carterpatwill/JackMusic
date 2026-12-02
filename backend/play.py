@@ -191,6 +191,76 @@ def growth(points, start, close):
     return max(0.0, 1 + BOOST * g / 100), "live", detail
 
 
+# ---------------------------------------------------------------- the market --
+def ticker(slug, name):
+    """The artist's market symbol: seed.TICKERS, else the first letters of
+    their name ("Kid Apollo" -> "KIDA")."""
+    from . import seed
+
+    t = getattr(seed, "TICKERS", {}).get(slug)
+    if t:
+        return t
+    letters = "".join(c for c in (name or slug) if c.isalnum()).upper()
+    return letters[:4] or "?"
+
+
+def _price_at(points, start, t):
+    """An artist's share price at time t: $1.00Q at the start of the week,
+    moving with the same boosted growth as the picks (floored at 0)."""
+    return growth(points, start, t)[0]
+
+
+def market(week_of=None, now=None):
+    """The market board: each of the week's artists as a stock that opened at
+    $1.00Q on Monday (week start) and moves with their real growth, with a
+    price at every snapshot since, today's change (vs ~24 hours ago) and the
+    week's change. Plus the QD Index: the average of the five. Saved
+    snapshots only, no API calls."""
+    week_of = week_of or db.latest_week()
+    now = now or datetime.now(timezone.utc)
+    artists = db.week_artists(week_of)
+    series = db.view_snapshots([a["id"] for a in artists])
+    open_at = week_start(week_of)
+    day_ago = now - timedelta(hours=24)
+    stakes = [i for i in db.all_investments() if i["week_of"] == week_of]
+    times = sorted({_parse(t) for pts in series.values() for t, _, _ in pts if open_at < _parse(t) <= now})
+    marks = [open_at] + times
+    out = []
+    for a in artists:
+        pts = series[a["id"]]
+        price = _price_at(pts, open_at, now)
+        prev = _price_at(pts, open_at, day_ago) if day_ago > open_at else 1.0
+        status = growth(pts, open_at, now)[1]
+        out.append({
+            "slug": a["slug"], "name": a["name"], "ticker": ticker(a["slug"], a["name"]),
+            "invest_href": a["invest_href"] or "", "profile_href": a["profile_href"] or "",
+            "price": round(price, 4),
+            "day_pct": round((price - prev) / prev * 100, 2) if prev else None,
+            "week_pct": round((price - 1) * 100, 2),
+            "status": status,
+            "series": [[t.isoformat(), round(_price_at(pts, open_at, t), 4)] for t in marks],
+            "backers": len({i["user_id"] for i in stakes if i["artist_id"] == a["id"]}),
+        })
+    n = len(out) or 1
+    index = {
+        "ticker": "QDX", "name": "QD Index",
+        "price": round(sum(x["price"] for x in out) / n, 4),
+        "series": [[t, round(sum(x["series"][k][1] for x in out) / n, 4)]
+                   for k, (t, _) in enumerate(out[0]["series"])] if out else [],
+    }
+    prev_idx = sum(_price_at(series[a["id"]], open_at, day_ago) if day_ago > open_at else 1.0 for a in artists) / n
+    index["day_pct"] = round((index["price"] - prev_idx) / prev_idx * 100, 2) if prev_idx else None
+    index["week_pct"] = round((index["price"] - 1) * 100, 2)
+    return {
+        "week_of": week_of, "open_at": open_at.isoformat(), "lock_at": lock_at(week_of).isoformat(),
+        "locked": is_locked(week_of, now), "boost": BOOST,
+        "backers": len({i["user_id"] for i in stakes}),
+        "updated_at": times[-1].isoformat() if times else None,
+        "snapshot_every_hours": SNAPSHOT_EVERY_HOURS,
+        "artists": out, "index": index,
+    }
+
+
 # ------------------------------------------------------------ the game state --
 def _money(x):
     return round(x + 1e-9, 2)
@@ -211,10 +281,10 @@ def validate_stakes(stakes, artists):
         if not isinstance(amount, int) or isinstance(amount, bool):
             raise ValueError("Investments are whole dollars.")
         if amount < 0 or amount > MAX_PER_ARTIST:
-            raise ValueError(f"You can put Q$0 to Q${MAX_PER_ARTIST} into each artist.")
+            raise ValueError(f"You can put $0Q to ${MAX_PER_ARTIST}Q into each artist.")
         out[by_slug[slug]["id"]] = amount
     if sum(out.values()) > WEEKLY_BUDGET:
-        raise ValueError(f"That's more than your Q${WEEKLY_BUDGET} for the week.")
+        raise ValueError(f"That's more than your ${WEEKLY_BUDGET}Q for the week.")
     return out
 
 
@@ -235,11 +305,15 @@ def week_state(user=None, week_of=None, now=None):
     out = []
     for a in artists:
         mult, status, detail = growth(series[a["id"]], start, close)
+        day_ago = close - timedelta(hours=24)
+        mult_day = growth(series[a["id"]], start, day_ago)[0] if day_ago > start else 1.0
         crowd = [i["amount"] for i in stakes if i["artist_id"] == a["id"]]
         stake = mine.get(a["id"], 0)
         out.append({
             "slug": a["slug"],
             "name": a["name"],
+            "ticker": ticker(a["slug"], a["name"]),
+            "day_change": _money(stake * (mult - mult_day)),
             "invest_href": a["invest_href"] or "",
             "profile_href": a["profile_href"] or "",
             "crowd_total": sum(crowd),
@@ -270,6 +344,7 @@ def week_state(user=None, week_of=None, now=None):
         "spent": spent,
         "left": WEEKLY_BUDGET - spent,
         "value": _money(sum(a["value"] for a in out)),
+        "day_change": _money(sum(a["day_change"] for a in out)),
         "artists": out,
         "user": public_user(user),
     }
@@ -294,18 +369,22 @@ def _valued(rows, now=None):
         start = start_for(r["user_id"], r["week_of"], confirms)
         key = (r["artist_id"], start)
         if key not in cache:
-            cache[key] = growth(series[r["artist_id"]], start, close)[:2]
+            day_ago = close - timedelta(hours=24)
+            cache[key] = (growth(series[r["artist_id"]], start, close)[0],
+                          growth(series[r["artist_id"]], start, day_ago)[0] if day_ago > start else 1.0)
         r["value"] = r["amount"] * cache[key][0]
+        r["value_day_ago"] = r["amount"] * cache[key][1]
     return rows
 
 
 def portfolio(user, now=None):
     """The user's every week, newest first, plus all-time totals."""
     rows = _valued(db.all_investments(user["id"]), now)
-    names = {}
+    names, slugs = {}, {}
     for w in {r["week_of"] for r in rows}:
         for a in db.week_artists(w):
             names[a["id"]] = a["name"]
+            slugs[a["id"]] = a["slug"]
     weeks = defaultdict(list)
     for r in rows:
         weeks[r["week_of"]].append(r)
@@ -316,13 +395,18 @@ def portfolio(user, now=None):
             "week_of": w,
             "put_in": sum(r["amount"] for r in rs),
             "value": _money(sum(r["value"] for r in rs)),
-            "stakes": [{"name": names.get(r["artist_id"], "?"), "amount": r["amount"],
-                        "value": _money(r["value"])} for r in rs],
+            "day_change": _money(sum(r["value"] - r["value_day_ago"] for r in rs)),
+            "stakes": [{"name": names.get(r["artist_id"], "?"),
+                        "ticker": ticker(slugs.get(r["artist_id"], ""), names.get(r["artist_id"], "")),
+                        "amount": r["amount"], "value": _money(r["value"]),
+                        "day_change": _money(r["value"] - r["value_day_ago"])} for r in rs],
         })
     put_in = sum(w["put_in"] for w in out)
     value = _money(sum(w["value"] for w in out))
     return {"weeks": out, "put_in": put_in, "value": value,
-            "gain": _money(value - put_in), "user": public_user(user)}
+            "gain": _money(value - put_in),
+            "day_change": _money(sum(w["day_change"] for w in out)),
+            "user": public_user(user)}
 
 
 def portfolio_history(user, now=None, artist_id=None):

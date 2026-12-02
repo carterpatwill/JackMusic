@@ -154,3 +154,12 @@ APPLE_MUSIC_IDS = {
     "scotty-apex": 1094752333, "heartbleeder": 1862162501, "arze": 1811294417,
     "doov": 1356315240, "ian-bolen": 1502953579, "themba": 1645549963, "tomb": 1508561866,
 }
+
+# Q Dollars market tickers (the short symbol on the market board and in
+# portfolios). Keep earlier weeks' entries; an artist missing here gets the
+# first letters of their name.
+TICKERS = {
+    "kid-apollo": "APLO", "lost-coop": "COOP", "kadockartel": "KADO",
+    "scotty-apex": "APEX", "heartbleeder": "HBLD", "arze": "ARZE",
+    "doov": "DOOV", "ian-bolen": "BOLN", "themba": "THMB", "tomb": "TOMB",
+}

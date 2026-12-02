@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your Portfolio · Quigley Discovery</title>
-<meta name="description" content="Spread Q$10 a week across Quigley Discovery's featured independent artists and watch them move with their real YouTube and Instagram growth. Q dollars have no cash value.">
+<meta name="description" content="Spread $10Q a week across Quigley Discovery's featured independent artists and watch them move with their real YouTube and Instagram growth. Q dollars have no cash value.">
 <meta name="theme-color" content="#111111">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -28,6 +28,26 @@
   .auth-box h3 { margin-bottom: 12px; }
   .auth-switch { margin: 4px 0 0 0; font-size: 15px; color: var(--muted); }
   .pf-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+  .pf-sum .sum-value { margin: 0; line-height: 1.1; font-family: 'Archivo Black', sans-serif; font-size: clamp(36px, 6vw, 48px); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .sum-moves { display: flex; flex-wrap: wrap; gap: 10px 36px; }
+  .sum-moves > span { display: flex; flex-direction: column; gap: 2px; }
+  .sum-moves small, .hold-lvl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .hold-move { font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hold-move.up { color: var(--green-deep); }
+  .hold-move.down { color: #B3261E; }
+  .hold-wrap { overflow-x: auto; }
+  .hold td { vertical-align: middle; font-variant-numeric: tabular-nums; }
+  .hold .hold-move { font-size: 14px; }
+  .pf-sum .sum-moves .hold-move { font-size: 18px; }
+  @media (max-width: 560px) {
+    .hold th:nth-child(2), .hold td:nth-child(2) { display: none; }
+    .hold .hm-pct { display: block; font-size: 12px; }
+    .hold th, .hold td { padding-left: 4px; padding-right: 4px; }
+  }
+  .hold-lvl { display: block; }
+  .hold-sym { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
+  .hold-sym b { font-family: 'Archivo Black', sans-serif; font-size: 16px; letter-spacing: 0.04em; }
+  .hold-sym small { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -45,7 +65,7 @@
   <div class="wrap pf-page">
     <h1>Your Portfolio</h1>
     <p class="pf-kicker">Invest in the Artist Stock Market</p>
-    <p class="lede">Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
+    <p class="lede">Every week you get $10Q in Q Dollars to invest across that week's five artists, up to $5Q each, or put $2Q in all five with the index fund. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
     <div id="pf-root"><p class="loading">Loading…</p></div>
 
     <div id="how-it-works" class="q-fine">
@@ -54,7 +74,7 @@
         <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
         <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
         <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
-        <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
+        <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below $0Q.</li>
         <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
       </ul>
     </div>
@@ -99,7 +119,7 @@
             <input id="su-email" type="email" autocomplete="email" required>
             <label for="su-pw">Password (8+ characters)</label>
             <input id="su-pw" type="password" autocomplete="new-password" minlength="8" required>
-            <label class="pf-check" style="font-weight:500;"><input type="checkbox" id="su-sub" style="width:auto;"> Email me the weekly picks and Q$ updates</label>
+            <label class="pf-check" style="font-weight:500;"><input type="checkbox" id="su-sub" style="width:auto;"> Email me the weekly picks and Q Dollars updates</label>
             <button type="submit">Create account</button>
             <p class="play-msg" id="su-msg"></p>
           </form>
@@ -153,19 +173,57 @@
   }
 
   // ---- Logged in ---------------------------------------------------------
+  // "KADO / KadoCKartel", linked to the artist's Invest page.
+  function sym(x) {
+    return `<a class="hold-sym" href="${esc(x.invest_href || "#")}"><b>${esc(x.ticker || "")}</b><small>${esc(x.name)}</small></a>`;
+  }
+
+  function pctOf(change, base) {
+    return base > 0 ? (change / base) * 100 : null;
+  }
+
+  // A change as "+$0.05Q (+2.50%)", colored.
+  function moveLine(change, base) {
+    const p = pctOf(change, base);
+    return `<span class="hold-move ${QDPlay.dir(change)}"><span>${QDPlay.signedCash(change)}</span>${p != null ? ` <span class="hm-pct">(${esc(pct(Math.round(p * 100) / 100))})</span>` : ""}</span>`;
+  }
+
+  // This week's holdings, like a brokerage: what you put in, what it's worth,
+  // today's change and the total gain, in Q dollars and %.
+  function holdings(a) {
+    const held = a.filter((x) => x.stake);
+    if (!held.length) return `<p>You didn't pick anyone this week.</p>`;
+    const rows = held.map((x) => `
+      <tr><td>${sym(x)}</td>
+        <td class="num">${money(x.stake)}<small class="hold-lvl">${esc(QDPlay.LEVELS[x.stake] || "")}</small></td>
+        <td class="num"><b>${QDPlay.cash(x.value)}</b></td>
+        <td class="num">${x.change_pct != null ? moveLine(x.day_change, x.value - x.day_change) : "<span class='pf-small'>waiting</span>"}</td>
+        <td class="num">${x.change_pct != null ? moveLine(x.value - x.stake, x.stake) : "<span class='pf-small'>waiting</span>"}</td></tr>`).join("");
+    return `<div class="hold-wrap"><table class="hold"><thead><tr><th>Artist</th><th class="num">Invested</th><th class="num">Value</th><th class="num">Today</th><th class="num">Gain</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  // The top of the page, like a brokerage account: total value, today's
+  // change and the all-time gain.
+  function drawSummary(el, pf) {
+    const before = pf.value - pf.day_change;
+    el.innerHTML = `
+      <p class="play-label"><span>Account value</span><span class="play-note">Q Dollars · no purchase necessary</span></p>
+      <p class="sum-value">${QDPlay.cash(pf.value)}</p>
+      <div class="sum-moves">
+        <span><small>Today</small>${moveLine(pf.day_change, before)}</span>
+        <span><small>Total gain</small>${moveLine(pf.gain, pf.put_in)}</span>
+        <span><small>Put in</small><span class="hold-move">${money(pf.put_in)}</span></span>
+      </div>`;
+  }
+
   function drawWeek(el, state) {
     const a = state.artists;
     let body;
     if (!state.locked && state.confirmed) {
-      const rows = a.map((x) => `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
-        <td class="num">${x.stake ? `${money(x.stake)} · ${esc(QDPlay.LEVELS[x.stake])}` : "<span class='pf-small'>Q$0</span>"}</td>
-        <td class="num ${x.stake ? cls(x.value - x.stake) : ""}">${x.stake ? money(x.value) : "<span class='pf-small'>n/a</span>"}</td>
-        <td class="num pf-small">${x.change_pct != null ? esc(pct(x.change_pct)) : "waiting"}</td></tr>`).join("");
       const started = a.some((x) => x.change_pct != null);
       body = `
         <h3>This week · picks confirmed</h3>
-        ${QDPlay.qTotals(state)}
-        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Worth now</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
+        ${holdings(a)}
         <p>${started
           ? "Your picks are locked in and moving with each artist's YouTube views and Instagram followers. New values come in about every 4 hours, around the clock."
           : "Your picks are locked in. The first change shows with the next stats update, within about 4 hours."}</p>`;
@@ -173,36 +231,28 @@
       const rows = a.map((x) => {
         const room = x.stake + state.left;
         const opts = [0, 1, 2, 3, 4, 5].filter((n) => n <= state.max_per_artist).map((n) =>
-          `<option value="${n}" ${n === x.stake ? "selected" : ""} ${n > room ? "disabled" : ""}>Q$${n}${n ? " · " + QDPlay.LEVELS[n] : ""}</option>`).join("");
-        return `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
-          <td class="num"><select data-slug="${esc(x.slug)}" aria-label="Q dollars for ${esc(x.name)}">${opts}</select></td>
-          <td class="num pf-small">${x.crowd_total ? `${money(x.crowd_total)} from ${x.crowd_fans}` : "none yet"}</td></tr>`;
+          `<option value="${n}" ${n === x.stake ? "selected" : ""} ${n > room ? "disabled" : ""}>$${n}Q${n ? " · " + QDPlay.LEVELS[n] : ""}</option>`).join("");
+        return `<tr><td>${sym(x)}</td>
+          <td class="num"><select data-slug="${esc(x.slug)}" aria-label="Q dollars for ${esc(x.name)}">${opts}</select></td></tr>`;
       }).join("");
       body = `
         <h3>This week</h3>
         ${QDPlay.qTotals(state)}
         ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing right away. Unconfirmed picks still count at the Sunday lock.</p>` : ""}
-        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th>Artist</th><th class="num">Your pick</th></tr></thead><tbody>${rows}</tbody></table>
         <p>Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
         <div class="links">
           ${state.spent ? `<button type="button" class="textlink confirm-link" id="pf-confirm">Confirm my picks</button>` : ""}
-          <button type="button" class="textlink" id="pf-index">Index fund: Q$${state.index_fund_each} in all five</button>
+          <button type="button" class="textlink" id="pf-index">Index fund: $${state.index_fund_each}Q in all five</button>
           <button type="button" class="textlink muted" id="pf-clear">Clear my picks</button>
         </div>`;
     } else {
-      const rows = a.map((x) => `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
-        <td class="num">${money(x.stake)}</td>
-        <td class="num ${cls(x.value - x.stake)}">${money(x.value)}</td>
-        <td class="num pf-small">${x.youtube_pct != null ? esc(pct(x.youtube_pct)) : "n/a"}</td>
-        <td class="num pf-small">${x.instagram_pct != null ? esc(pct(x.instagram_pct)) : "n/a"}</td>
-        <td class="num pf-small">${x.change_pct != null ? esc(pct(x.change_pct)) : "waiting"}</td></tr>`).join("");
       body = `
         <h3>This week · locked</h3>
-        ${QDPlay.qTotals(state)}
-        <table><thead><tr><th>Artist</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">YouTube</th><th class="num">Instagram</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
+        ${holdings(a)}
         <p>Picks are locked. Each one keeps moving with the artist's YouTube views and Instagram followers (averaged, then boosted ${state.boost}x).</p>`;
     }
-    el.innerHTML = `<p class="play-label"><span>Q$ Discovery Currency</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="pf-msg"></p>`;
+    el.innerHTML = `${body}<p class="play-msg" id="pf-msg"></p>`;
     const msg = el.querySelector("#pf-msg");
     const save = async (fn, ok) => {
       msg.className = "play-msg"; msg.textContent = "Saving…";
@@ -234,16 +284,11 @@
     const past = pf.weeks.filter((w) => w.week_of !== currentWeek);
     const list = past.map((w) => `
       <tr><td>Week of ${esc(w.week_of)}</td>
-      <td>${w.stakes.map((s) => `${esc(s.name)} ${money(s.amount)}`).join(", ")}</td>
-      <td class="num">${money(w.put_in)}</td><td class="num ${cls(w.value - w.put_in)}">${money(w.value)}</td></tr>`).join("");
+      <td>${w.stakes.map((s) => `<b>${esc(s.ticker || s.name)}</b> ${money(s.amount)}`).join(", ")}</td>
+      <td class="num">${money(w.put_in)}</td><td class="num ${cls(w.value - w.put_in)}">${QDPlay.cash(w.value)}</td></tr>`).join("");
     el.innerHTML = `
-      <p class="play-label">All time</p>
-      <div class="pf-totals">
-        <span>Put in <b>${money(pf.put_in)}</b></span>
-        <span>Worth now <b>${money(pf.value)}</b></span>
-        <span>Gain <b class="${cls(pf.gain)}">${signedMoney(pf.gain)}</b></span>
-      </div>
-      ${past.length ? `<table><thead><tr><th>Week</th><th>Picks</th><th class="num">Put in</th><th class="num">Worth now</th></tr></thead><tbody>${list}</tbody></table>`
+      <p class="play-label">Past weeks</p>
+      ${past.length ? `<table><thead><tr><th>Week</th><th>Picks</th><th class="num">Put in</th><th class="num">Value</th></tr></thead><tbody>${list}</tbody></table>`
         : `<p>Your past weeks show up here.</p>`}`;
   }
 
@@ -287,7 +332,7 @@
   async function drawGrowth(el, state) {
     let h;
     try { h = await api("/api/portfolio/history"); } catch (e) { el.remove(); return; }
-    const head = `<p class="play-label">Your Q$ growth</p>`;
+    const head = `<p class="play-label">Your Q Dollars growth</p>`;
     if (h.points.length < 2) {
       const when = h.first_start && state.confirmed
         ? "Your first point comes in with the next stats update, within about 4 hours, then a new one about every 4 hours, around the clock."
@@ -324,7 +369,12 @@
     const g = document.getElementById("pf-growth");
     if (g) { try { drawGrowth(g, await api("/api/play")); } catch (e) { /* keep old */ } }
     const h = document.getElementById("pf-hist");
-    if (h) { try { drawHistory(h, await api("/api/portfolio"), week); } catch (e) { /* keep old */ } }
+    const sumEl = document.getElementById("pf-sum");
+    try {
+      const pf = await api("/api/portfolio");
+      if (sumEl) drawSummary(sumEl, pf);
+      if (h) drawHistory(h, pf, week);
+    } catch (e) { /* keep old */ }
     const b = document.getElementById("board");
     if (b) drawBoard(b);
   }
@@ -334,7 +384,7 @@
     try { state = await api("/api/play"); }
     catch (e) { root.innerHTML = `<p class="loading">Couldn't load. Is the server running?</p>`; return; }
     if (!state.user) { drawAuth(); return; }
-    root.innerHTML = `<div class="play" id="pf-week"></div><div class="play" id="pf-growth"></div><div class="play" id="pf-hist"></div><div class="play" id="board"></div><div class="play" id="pf-acct"></div>`;
+    root.innerHTML = `<div class="play pf-sum" id="pf-sum"></div><div class="play" id="pf-week"></div><div class="play" id="pf-growth"></div><div class="play" id="pf-hist"></div><div class="play" id="board"></div><div class="play" id="pf-acct"></div>`;
     drawWeek(document.getElementById("pf-week"), state);
     drawAccount(document.getElementById("pf-acct"), state.user);
     refreshTotals(state.week_of);

@@ -1,4 +1,4 @@
-// Homepage Q dollars: menu account link, the intro link, this week's board
+// Q Dollars page: menu account link, the market board
 // and the top of the leaderboard. Uses the helpers in play.js.
 (function () {
   if (!window.QDPlay) return;
@@ -6,30 +6,53 @@
 
   function cls(x) { return x > 0.004 ? "up" : x < -0.004 ? "down" : ""; }
 
-  function drawWeek(el, state) {
-    const you = !!state.user;
-    const rows = state.artists.map((a) => {
-      const crowd = a.crowd_total ? `${money(a.crowd_total)} from ${a.crowd_fans}` : "none yet";
-      const moved = state.locked && a.change_pct != null
-        ? `<td class="num ${cls(a.change_pct)}">${esc(pct(a.change_pct))}</td>` : (state.locked ? `<td class="num pf-small">waiting</td>` : "");
-      const mine = you ? `<td class="num">${a.stake ? money(a.stake) : "<span class='pf-small'>Q$0</span>"}</td>` : "";
-      return `<tr><td><a href="${esc(a.invest_href || "#")}">${esc(a.name)}</a></td>${mine}<td class="num pf-small">${crowd}</td>${moved}</tr>`;
-    }).join("");
-    const head = `<tr><th>Artist</th>${you ? '<th class="num">You</th>' : ""}<th class="num">Everyone</th>${state.locked ? '<th class="num">Q$ change</th>' : ""}</tr>`;
-    const status = state.locked
-      ? "Picks are locked. New artists and a fresh Q$10 drop Monday afternoon."
+  function ago(iso) {
+    if (!iso) return "";
+    const h = Math.round((Date.now() - new Date(iso).getTime()) / 3600000);
+    return h < 1 ? "less than an hour ago" : h === 1 ? "1 hour ago" : h < 48 ? `${h} hours ago` : `${Math.round(h / 24)} days ago`;
+  }
+
+  // The market board: each artist as a stock that opened at $1.00Q on Monday
+  // (ticker, price line, price, today's and the week's change), the QD Index
+  // on top, and the signed-in user's own stake in each.
+  function drawMarket(el, market, state) {
+    const you = !!(state && state.user);
+    const stakes = {};
+    ((state && state.artists) || []).forEach((x) => { stakes[x.slug] = x.stake; });
+    const open = !market.locked;
+    const canPick = open && !(state && state.confirmed);
+    const chg = (p) => (p == null ? `<span class="mkt-chg">n/a</span>` : `<span class="mkt-chg ${QDPlay.dir(p)}">${esc(pct(p))}</span>`);
+    const row = (a, isIndex) => `
+      <${isIndex ? "div" : `a href="${esc(a.invest_href || "#")}"`} class="mkt-row${isIndex ? " mkt-index" : ""}">
+        <span class="mkt-sym"><b>${esc(a.ticker)}</b><small>${esc(a.name)}</small></span>
+        <span class="mkt-spark">${QDPlay.spark(a.series)}</span>
+        <span class="mkt-price">${QDPlay.cash(a.price)}</span>
+        <span class="mkt-col"><small>Today</small>${chg(a.day_pct)}</span>
+        <span class="mkt-col mkt-wk"><small>Week</small>${chg(a.week_pct)}</span>
+        ${isIndex ? `<span class="mkt-act"></span>` : `<span class="mkt-act">${you && stakes[a.slug] ? `<span class="mkt-mine">You ${money(stakes[a.slug])}</span>` : ""}<span class="mkt-btn">${canPick ? "Invest" : "View"}</span></span>`}
+      </${isIndex ? "div" : "a"}>`;
+    const status = !state ? "" : market.locked
+      ? "Picks are locked. New artists and a fresh $10Q drop Monday afternoon."
       : state.confirmed
-        ? `Your picks are confirmed and moving. The market never closes: new numbers come in about every 4 hours. Worth ${money(state.value)} now.`
-        : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
+        ? `Your picks are confirmed and moving. Worth ${QDPlay.cash(state.value)} now.`
+        : you && state.spent
+          ? `Picks are open until the end of ${esc(lockDay(state))} (Pacific). Confirm yours to start growing now.`
+          : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
     const cta = !you
       ? `<a class="textlink" href="/portfolio.html?signup=1">Sign up to make your picks →</a>`
-      : state.locked || state.confirmed
+      : market.locked || state.confirmed
         ? `<a class="textlink" href="/portfolio.html">Your portfolio →</a>`
         : `<a class="textlink" href="/portfolio.html">${state.spent ? `Change or confirm your picks (${money(state.left)} left)` : "Make your picks"} →</a>`;
     el.innerHTML = `
-      <p class="play-label">This week</p>
-      <table><thead>${head}</thead><tbody>${rows}</tbody></table>
-      <p>${status}</p>
+      <div class="mkt-head">
+        <p class="play-label"><span>Artist Market</span><span class="mkt-state ${open ? "open" : ""}">${open ? "Open" : "Locked"}</span></p>
+        <p class="mkt-note">Every artist opened at $1.00Q on Monday and moves with their real YouTube views and Instagram followers, boosted ${market.boost}x.${market.updated_at ? ` Updated ${ago(market.updated_at)}.` : ""}${market.backers >= 5 ? ` ${market.backers} players this week.` : ""}</p>
+      </div>
+      <div class="mkt">
+        ${row(market.index, true)}
+        ${market.artists.map((a) => row(a, false)).join("")}
+      </div>
+      ${status ? `<p>${status}</p>` : ""}
       <div class="links">${cta}</div>`;
   }
 
@@ -48,14 +71,14 @@
   // Logged out on the Q Dollars page: a blurred look at a portfolio with a
   // card on top that sends you to make an account. Decorative only.
   function drawLocked(el, state) {
-    const rows = state.artists.map((a) => `<tr><td>${esc(a.name)}</td><td class="num">Q$2 · follow</td><td class="num">Q$2</td></tr>`).join("");
+    const rows = state.artists.map((a) => `<tr><td>${esc(a.name)}</td><td class="num">$2Q · follow</td><td class="num">$2Q</td></tr>`).join("");
     const next = encodeURIComponent(location.pathname);
     el.innerHTML = `
       <div class="q-locked">
         <div class="q-locked-mock" aria-hidden="true">
           <div class="play">
             <p class="play-label">Your portfolio</p>
-            <div class="q-totals"><span>Q Dollars invested <b>Q$10</b></span><span>Worth now <b>Q$10</b></span></div>
+            <div class="q-totals"><span>Q Dollars invested <b>$10Q</b></span><span>Worth now <b>$10Q</b></span></div>
             <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Worth now</th></tr></thead><tbody>${rows}</tbody></table>
             <svg viewBox="0 0 300 70" width="100%" height="70" preserveAspectRatio="none"><polyline fill="none" stroke="#267D1D" stroke-width="3" points="0,60 40,58 80,50 120,54 160,40 200,34 240,22 300,12"/></svg>
           </div>
@@ -83,8 +106,8 @@
     const lockedEl = document.getElementById("q-locked");
     if (lockedEl && state && !state.user) drawLocked(lockedEl, state);
     if (weekEl) {
-      if (state) drawWeek(weekEl, state);
-      else weekEl.innerHTML = `<p class="pf-small">Couldn't load this week's picks.</p>`;
+      try { drawMarket(weekEl, await api("/api/market"), state); }
+      catch (e) { weekEl.innerHTML = `<p class="pf-small">Couldn't load the market.</p>`; }
     }
     if (boardEl) {
       try { drawBoard(boardEl, (await api("/api/leaderboard")).leaders); }

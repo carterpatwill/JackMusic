@@ -84,7 +84,7 @@
   function option(n, title, body, action) {
     return `
       <div class="option" data-q="${n}">
-        <span class="num">Q$${n}</span>
+        <span class="num">$${n}Q</span>
         <div class="text"><h3>${esc(title)}</h3><p>${esc(body)}</p><div class="q-slot"></div></div>
         ${action}
       </div>`;

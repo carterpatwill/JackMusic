@@ -26,7 +26,36 @@
 
   function money(x) {
     const n = Number(x) || 0;
-    return "Q$" + (Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2));
+    return "$" + (Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2)) + "Q";
+  }
+
+  // Market prices and holdings always show cents: "$1.03Q", "$2.13Q".
+  function cash(x) {
+    return "$" + (Number(x) || 0).toFixed(2) + "Q";
+  }
+
+  function signedCash(x) {
+    const n = Number(x) || 0;
+    return (n >= 0.005 ? "+" : n <= -0.005 ? "-" : "") + cash(Math.abs(n));
+  }
+
+  // "up" / "down" / "" for coloring a change.
+  function dir(x) { return x > 0.004 ? "up" : x < -0.004 ? "down" : ""; }
+
+  // A small price line: [[iso, price], ...] -> inline SVG. Green when it
+  // ends above where it started, red below; dotted line at the start.
+  function spark(series, w = 112, h = 34) {
+    const ys = (series || []).map((p) => p[1]);
+    if (ys.length < 2) return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${h / 2}" y2="${h / 2}" class="spark-base"/></svg>`;
+    const base = ys[0], lo = Math.min(...ys, base), hi = Math.max(...ys, base);
+    const span = hi - lo || 1, pad = 3;
+    const y = (v) => (pad + (hi - v) / span * (h - 2 * pad)).toFixed(1);
+    const x = (i) => (i / (ys.length - 1) * w).toFixed(1);
+    const pts = ys.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+    const d = dir(ys[ys.length - 1] - base) || "flat";
+    return `<svg class="spark ${d}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
+      <line x1="0" x2="${w}" y1="${y(base)}" y2="${y(base)}" class="spark-base"/>
+      <polyline points="${pts}" fill="none"/></svg>`;
   }
 
   function signedMoney(x) {
@@ -73,7 +102,7 @@
 
   async function indexFund(state) {
     const has = state.artists.some((x) => x.stake > 0);
-    if (has && !confirm(`Replace your current picks with Q$${state.index_fund_each} in each of this week's artists?`)) return null;
+    if (has && !confirm(`Replace your current picks with $${state.index_fund_each}Q in each of this week's artists?`)) return null;
     const stakes = {};
     state.artists.forEach((x) => { stakes[x.slug] = state.index_fund_each; });
     return api("/api/play", { method: "POST", json: { stakes } });
@@ -87,7 +116,7 @@
     return api("/api/play/confirm", { method: "POST" });
   }
 
-  // "Q Dollars invested Q$7   Q Dollars left to invest Q$3" (or worth now, once locked).
+  // "Q Dollars invested $7Q   Q Dollars left to invest $3Q" (or worth now, once locked).
   function qTotals(state) {
     const second = state.locked || state.confirmed
       ? `<span>Worth now <b>${money(state.value)}</b></span>`
@@ -95,7 +124,7 @@
     return `<div class="q-totals"><span>Q Dollars invested <b>${money(state.spent)}</b></span>${second}</div>`;
   }
 
-  // One line listing the user's picks, e.g. "Kid Apollo Q$5, Lost Coop Q$3".
+  // One line listing the user's picks, e.g. "Kid Apollo $5Q, Lost Coop $3Q".
   function picksLine(state) {
     return state.artists.filter((x) => x.stake).map((x) => `${x.name} ${money(x.stake)}`).join(", ");
   }
@@ -114,7 +143,7 @@
       const a = state.artists.find((x) => x.slug === slug);
       if (!a) { el.remove(); return; }
       const here = encodeURIComponent(location.pathname + location.search);
-      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Confirm your picks and they start growing right away; the market never closes, with new numbers about every 4 hours. Unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
+      const rules = `$${state.budget}Q a week to spread across this week's five artists, up to $${state.max_per_artist}Q each. Each level below matches a real way to back them, from $1Q (add their music) to $5Q (get a ticket). Confirm your picks and they start growing right away; the market never closes, with new numbers about every 4 hours. Unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
       let body;
       if (!state.user) {
         body = `
@@ -134,7 +163,7 @@
           <h3>This week's picks are locked</h3>
           <p>${mine}</p>
           ${a.stake ? `<div data-pick-trend></div>` : ""}
-          <p>${esc(crowdLine(a, true))} New artists and a fresh Q$${state.budget} drop Monday afternoon.</p>
+          <p>${esc(crowdLine(a, true))} New artists and a fresh $${state.budget}Q drop Monday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else if (state.confirmed) {
         body = `
@@ -158,13 +187,13 @@
           <p>${now} ${esc(crowdLine(a))}</p>
           <div class="links">
             ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
-            <button type="button" class="textlink" id="play-index">Index fund: Q$${state.index_fund_each} in all five</button>
+            <button type="button" class="textlink" id="play-index">Index fund: $${state.index_fund_each}Q in all five</button>
             ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
             ${numbersLink(a)}
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
           </div>`;
       }
-      el.innerHTML = `<p class="play-label"><span>Q$ Discovery Currency</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="play-msg"></p>`;
+      el.innerHTML = `<p class="play-label"><span>Q Dollars</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="play-msg"></p>`;
 
       // The five cards: highlight the current level, offer the others.
       const room = a.stake + state.left;
@@ -200,7 +229,7 @@
         el.scrollIntoView({ behavior: "smooth", block: "nearest" });
       })));
       const idx = el.querySelector("#play-index");
-      if (idx) idx.addEventListener("click", () => run(() => indexFund(state), `Index fund set: Q$${state.index_fund_each} in each artist.`));
+      if (idx) idx.addEventListener("click", () => run(() => indexFund(state), `Index fund set: $${state.index_fund_each}Q in each artist.`));
       const conf = el.querySelector("#play-confirm");
       if (conf) conf.addEventListener("click", () => run(() => confirmPicks(state), "Picks confirmed and locked for this week."));
       const trend = el.querySelector("[data-pick-trend]");
@@ -258,5 +287,5 @@
     });
   }
 
-  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, whenLabel, renderInvestBlock, LEVELS };
+  window.QDPlay = { api, esc, money, signedMoney, cash, signedCash, dir, spark, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, whenLabel, renderInvestBlock, LEVELS };
 })();

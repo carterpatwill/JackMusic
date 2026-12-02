@@ -10,7 +10,7 @@
   const { api, esc, money, LEVELS } = QDPlay;
   const link = (href, text) =>
     `<a href="${href}" style="color:#267D1D; font-weight:700; text-decoration:underline; text-underline-offset:3px;">${text}</a>`;
-  const show = (html) => { el.innerHTML = `<b style="color:#111111">Q$ Discovery Currency.</b> ${html}`; el.hidden = false; };
+  const show = (html) => { el.innerHTML = `<b style="color:#111111">Q Dollars.</b> ${html}`; el.hidden = false; };
 
   async function run() {
     let state;

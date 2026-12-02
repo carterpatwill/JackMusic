@@ -498,7 +498,7 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
     user = _require_user(qd_session)
     week = db.latest_week()
     if play.is_locked(week):
-        raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh Q$10 next week.")
+        raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh $10Q next week.")
     if db.confirmed_at(user["id"], week):
         raise HTTPException(status_code=409, detail="You've confirmed your picks for this week, so they can't change.")
     try:
@@ -541,6 +541,14 @@ def api_portfolio_history(artist: Optional[str] = None,
             raise HTTPException(status_code=404, detail="Unknown artist.")
         artist_id = a["id"]
     return play.portfolio_history(user, artist_id=artist_id)
+
+
+@app.get("/api/market")
+def api_market():
+    """The Q Dollars market board: this week's artists as stocks (price,
+    today's and the week's change, a price at every snapshot) and the QD
+    Index. Saved snapshots only, no API calls."""
+    return play.market()
 
 
 @app.get("/api/leaderboard")

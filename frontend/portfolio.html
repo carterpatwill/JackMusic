@@ -131,7 +131,16 @@
   function drawWeek(el, state) {
     const a = state.artists;
     let body;
-    if (!state.locked) {
+    if (!state.locked && state.confirmed) {
+      const rows = a.map((x) => `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
+        <td class="num">${x.stake ? `${money(x.stake)} · ${esc(QDPlay.LEVELS[x.stake])}` : "<span class='pf-small'>Q$0</span>"}</td>
+        <td class="num pf-small">${x.crowd_total ? `${money(x.crowd_total)} from ${x.crowd_fans}` : "none yet"}</td></tr>`).join("");
+      body = `
+        <h3>This week · picks confirmed</h3>
+        ${QDPlay.qTotals(state)}
+        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>Your picks are locked in. They start moving at the end of ${esc(lockDay(state))} (Pacific).</p>`;
+    } else if (!state.locked) {
       const rows = a.map((x) => {
         const room = x.stake + state.left;
         const opts = [0, 1, 2, 3, 4, 5].filter((n) => n <= state.max_per_artist).map((n) =>
@@ -141,10 +150,13 @@
           <td class="num pf-small">${x.crowd_total ? `${money(x.crowd_total)} from ${x.crowd_fans}` : "none yet"}</td></tr>`;
       }).join("");
       body = `
-        <h3>This week: ${money(state.spent)} of ${money(state.budget)} in</h3>
+        <h3>This week</h3>
+        ${QDPlay.qTotals(state)}
+        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Your picks still count at the Sunday lock, or confirm now to lock them in.</p>` : ""}
         <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
-        <p>You have ${money(state.left)} left. Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
+        <p>Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
         <div class="links">
+          ${state.spent ? `<button type="button" class="textlink confirm-link" id="pf-confirm">Confirm my picks</button>` : ""}
           <button type="button" class="textlink" id="pf-index">Index fund: Q$${state.index_fund_each} in all five</button>
           <button type="button" class="textlink muted" id="pf-clear">Clear my picks</button>
         </div>`;
@@ -156,7 +168,8 @@
         <td class="num pf-small">${x.instagram_pct != null ? esc(pct(x.instagram_pct)) : "n/a"}</td>
         <td class="num pf-small">${x.change_pct != null ? esc(pct(x.change_pct)) : "waiting"}</td></tr>`).join("");
       body = `
-        <h3>This week: ${money(state.spent)} in, worth ${money(state.value)} now</h3>
+        <h3>This week · locked</h3>
+        ${QDPlay.qTotals(state)}
         <table><thead><tr><th>Artist</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">YouTube</th><th class="num">Instagram</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
         <p>Picks are locked. Each one keeps moving with the artist's YouTube views and Instagram followers (averaged, then boosted ${state.boost}x).</p>`;
     }
@@ -184,6 +197,8 @@
     if (idx) idx.addEventListener("click", () => save(() => indexFund(state), "Index fund set."));
     const clr = el.querySelector("#pf-clear");
     if (clr) clr.addEventListener("click", () => save(() => api("/api/play", { method: "POST", json: { stakes: {} } }), "Cleared."));
+    const conf = el.querySelector("#pf-confirm");
+    if (conf) conf.addEventListener("click", () => save(() => QDPlay.confirmPicks(state), "Picks confirmed and locked for this week."));
   }
 
   function drawHistory(el, pf, currentWeek) {
@@ -227,7 +242,56 @@
     });
   }
 
+  // ---- Growth chart: total Q$ value over time vs. what you put in --------
+  function loadChart() {
+    return new Promise((resolve, reject) => {
+      if (window.Chart) return resolve(window.Chart);
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js";
+      s.onload = () => resolve(window.Chart);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  let growthChart = null;
+  async function drawGrowth(el, state) {
+    let h;
+    try { h = await api("/api/portfolio/history"); } catch (e) { el.remove(); return; }
+    const head = `<p class="play-label">Your Q$ growth</p>`;
+    if (h.points.length < 2) {
+      const when = state.spent
+        ? `It starts when your picks lock at the end of ${esc(lockDay(state))} (Pacific), and fills in as new stats come in.`
+        : "Make your first picks and it starts when they lock at the end of the week.";
+      el.innerHTML = `${head}<p>Your growth chart will show what your Q dollars are worth over time. ${when}</p>`;
+      return;
+    }
+    el.innerHTML = `${head}<div style="position:relative; height:260px;"><canvas aria-label="Your Q dollars over time"></canvas></div>
+      <p class="pf-small">Green: what your Q dollars are worth. Gray: what you put in.</p>`;
+    let Chart;
+    try { Chart = await loadChart(); } catch (e) { return; }
+    const labels = h.points.map((p) => new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }));
+    if (growthChart) growthChart.destroy();
+    growthChart = new Chart(el.querySelector("canvas"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Worth", data: h.points.map((p) => p.value), borderColor: "#267D1D", backgroundColor: "#267D1D", tension: 0.25, pointRadius: 2 },
+          { label: "Put in", data: h.points.map((p) => p.put_in), borderColor: "#9A9A9A", borderDash: [5, 4], stepped: true, pointRadius: 0 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
+        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false } } },
+      },
+    });
+  }
+
   async function refreshTotals(week) {
+    const g = document.getElementById("pf-growth");
+    if (g) { try { drawGrowth(g, await api("/api/play")); } catch (e) { /* keep old */ } }
     const h = document.getElementById("pf-hist");
     if (h) { try { drawHistory(h, await api("/api/portfolio"), week); } catch (e) { /* keep old */ } }
     const b = document.getElementById("board");
@@ -239,7 +303,7 @@
     try { state = await api("/api/play"); }
     catch (e) { root.innerHTML = `<p class="loading">Couldn't load. Is the server running?</p>`; return; }
     if (!state.user) { drawAuth(); return; }
-    root.innerHTML = `<div class="play" id="pf-week"></div><div class="play" id="pf-hist"></div><div class="play" id="board"></div><div class="play" id="pf-acct"></div>`;
+    root.innerHTML = `<div class="play" id="pf-week"></div><div class="play" id="pf-growth"></div><div class="play" id="pf-hist"></div><div class="play" id="board"></div><div class="play" id="pf-acct"></div>`;
     drawWeek(document.getElementById("pf-week"), state);
     drawAccount(document.getElementById("pf-acct"), state.user);
     refreshTotals(state.week_of);

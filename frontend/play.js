@@ -73,6 +73,27 @@
     return api("/api/play", { method: "POST", json: { stakes } });
   }
 
+  // Lock in this week's picks early. Asks first; returns the new state or null.
+  async function confirmPicks(state) {
+    const left = state.left ? ` You still have ${money(state.left)} left, and unspent Q dollars don't carry over.` : "";
+    const ok = confirm(`Confirm your picks for this week? You won't be able to change them after this.${left}`);
+    if (!ok) return null;
+    return api("/api/play/confirm", { method: "POST" });
+  }
+
+  // "Q Dollars invested Q$7   Q Dollars left to invest Q$3" (or worth now, once locked).
+  function qTotals(state) {
+    const second = state.locked
+      ? `<span>Worth now <b>${money(state.value)}</b></span>`
+      : `<span>Q Dollars left to invest <b>${money(state.left)}</b></span>`;
+    return `<div class="q-totals"><span>Q Dollars invested <b>${money(state.spent)}</b></span>${second}</div>`;
+  }
+
+  // One line listing the user's picks, e.g. "Kid Apollo Q$5, Lost Coop Q$3".
+  function picksLine(state) {
+    return state.artists.filter((x) => x.stake).map((x) => `${x.name} ${money(x.stake)}`).join(", ");
+  }
+
   // Each Q$ level matches one of the five real ways to back an artist
   // (the cards on the Invest page, data-q="1" to "5").
   const LEVELS = { 1: "add their music", 2: "follow", 3: "share", 4: "buy merch", 5: "get a ticket" };
@@ -105,6 +126,13 @@
           <p>${mine}</p>
           <p>${esc(crowdLine(a, true))} New artists and a fresh Q$${state.budget} drop Monday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
+      } else if (state.confirmed) {
+        body = `
+          <h3>Your picks are confirmed</h3>
+          <p>${a.stake ? `You put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).` : `You didn't put Q dollars into ${esc(a.name)} this week.`}
+          Your picks this week: ${esc(picksLine(state))}. They start moving at the end of ${esc(lockDay(state))} (Pacific).</p>
+          <p>${esc(crowdLine(a))}</p>
+          <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else {
         const now = a.stake
           ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).`
@@ -112,8 +140,10 @@
         body = `
           <h3>Back ${esc(a.name)} with Q dollars</h3>
           <p>${esc(rules)}</p>
-          <p>${now} You have ${money(state.left)} left this week. ${esc(crowdLine(a))}</p>
+          ${qTotals(state)}
+          <p>${now} ${esc(crowdLine(a))}</p>
           <div class="links">
+            ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
             <button type="button" class="textlink" id="play-index">Index fund: Q$${state.index_fund_each} in all five</button>
             ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
@@ -129,7 +159,7 @@
         const picked = a.stake === n;
         card.classList.toggle("q-picked", picked);
         if (!slot) return;
-        if (!state.user || (state.locked && !picked)) { slot.innerHTML = ""; return; }
+        if (!state.user || ((state.locked || state.confirmed) && !picked)) { slot.innerHTML = ""; return; }
         if (picked) slot.innerHTML = `<span class="q-on">Your pick: ${money(n)}</span>`;
         else if (n > room) slot.innerHTML = `<span class="pf-small">Needs ${money(n)}. You have ${money(room)} left for ${esc(a.name)}.</span>`;
         else slot.innerHTML = `<button type="button" class="textlink" data-amt="${n}">Back with ${money(n)}</button>`;
@@ -156,9 +186,11 @@
       })));
       const idx = el.querySelector("#play-index");
       if (idx) idx.addEventListener("click", () => run(() => indexFund(state), `Index fund set: Q$${state.index_fund_each} in each artist.`));
+      const conf = el.querySelector("#play-confirm");
+      if (conf) conf.addEventListener("click", () => run(() => confirmPicks(state), "Picks confirmed and locked for this week."));
     };
     draw();
   }
 
-  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, renderInvestBlock, LEVELS };
+  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, renderInvestBlock, LEVELS };
 })();

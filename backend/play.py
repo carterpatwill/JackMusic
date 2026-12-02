@@ -244,6 +244,8 @@ def week_state(user=None, week_of=None, now=None):
         "index_fund_each": INDEX_FUND_EACH,
         "locked": is_locked(week_of, now),
         "lock_at": lock_at(week_of).isoformat(),
+        # The user locked their own picks early with "Confirm my picks".
+        "confirmed": bool(user and db.confirmed_at(user["id"], week_of)),
         "spent": spent,
         "left": WEEKLY_BUDGET - spent,
         "value": _money(sum(a["value"] for a in out)),
@@ -296,6 +298,37 @@ def portfolio(user, now=None):
     value = _money(sum(w["value"] for w in out))
     return {"weeks": out, "put_in": put_in, "value": value,
             "gain": _money(value - put_in), "user": public_user(user)}
+
+
+def portfolio_history(user, now=None):
+    """The user's total Q$ value over time, one point a day from their first
+    lock to now (for the portfolio growth chart). put_in steps up as each
+    week's picks lock; value = what those picks are worth at that time."""
+    now = now or datetime.now(timezone.utc)
+    rows = db.all_investments(user["id"])
+    if not rows:
+        return {"points": [], "first_lock": None}
+    locks = {w: lock_at(w) for w in {r["week_of"] for r in rows}}
+    first = min(locks.values())
+    if now < first:
+        return {"points": [], "first_lock": first.isoformat()}
+    series = db.view_snapshots(sorted({r["artist_id"] for r in rows}))
+    parsed = {a: [(_parse(t), yt, ig) for t, yt, ig in pts] for a, pts in series.items()}
+    points, t = [], first
+    while True:
+        t = min(t, now)
+        put_in, value = 0, 0.0
+        for r in rows:
+            if locks[r["week_of"]] > t:
+                continue
+            upto = [(p[0].isoformat(), p[1], p[2]) for p in parsed[r["artist_id"]] if p[0] <= t]
+            put_in += r["amount"]
+            value += r["amount"] * growth(upto, r["week_of"], t)[0]
+        points.append({"at": t.isoformat(), "put_in": put_in, "value": _money(value)})
+        if t >= now:
+            break
+        t += timedelta(days=1)
+    return {"points": points, "first_lock": first.isoformat()}
 
 
 def leaderboard(limit=10, now=None):

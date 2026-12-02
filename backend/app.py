@@ -173,7 +173,8 @@ def api_artist(slug: str):
         (x["stats"] for x in db.get_artists_for_week(a["week_of"]) if x["slug"] == slug),
         None,
     )
-    return {"slug": a["slug"], "name": a["name"], "bio": a.get("bio") or "", "stats": stats}
+    return {"slug": a["slug"], "name": a["name"], "week_of": a["week_of"],
+            "bio": a.get("bio") or "", "stats": stats}
 
 
 @app.get("/api/artist/{slug}/spotify")
@@ -373,6 +374,8 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
     week = db.latest_week()
     if play.is_locked(week):
         raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh Q$10 next week.")
+    if db.confirmed_at(user["id"], week):
+        raise HTTPException(status_code=409, detail="You've confirmed your picks for this week, so they can't change.")
     try:
         stakes = play.validate_stakes(payload.stakes, db.week_artists(week))
     except ValueError as e:
@@ -381,9 +384,29 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
     return play.week_state(user, week)
 
 
+@app.post("/api/play/confirm")
+def api_play_confirm(qd_session: Optional[str] = Cookie(default=None)):
+    """Lock in this week's picks early. Picks nobody confirms still count at
+    the Sunday lock; confirmed ones simply can't be changed any more."""
+    user = _require_user(qd_session)
+    week = db.latest_week()
+    if play.is_locked(week):
+        raise HTTPException(status_code=409, detail="This week's picks are already locked.")
+    state = play.week_state(user, week)
+    if not state["spent"]:
+        raise HTTPException(status_code=400, detail="Pick at least one artist first.")
+    db.confirm_week(user["id"], week)
+    return play.week_state(user, week)
+
+
 @app.get("/api/portfolio")
 def api_portfolio(qd_session: Optional[str] = Cookie(default=None)):
     return play.portfolio(_require_user(qd_session))
+
+
+@app.get("/api/portfolio/history")
+def api_portfolio_history(qd_session: Optional[str] = Cookie(default=None)):
+    return play.portfolio_history(_require_user(qd_session))
 
 
 @app.get("/api/leaderboard")

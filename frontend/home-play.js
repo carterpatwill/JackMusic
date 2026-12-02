@@ -18,12 +18,14 @@
     const head = `<tr><th>Artist</th>${you ? '<th class="num">You</th>' : ""}<th class="num">Everyone</th>${state.locked ? '<th class="num">Q$ change</th>' : ""}</tr>`;
     const status = state.locked
       ? "Picks are locked. New artists and a fresh Q$10 drop Monday afternoon."
-      : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
+      : state.confirmed
+        ? `Your picks are confirmed. They start moving at the end of ${esc(lockDay(state))} (Pacific).`
+        : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
     const cta = !you
       ? `<a class="textlink" href="/portfolio.html">Sign up to make your picks →</a>`
-      : state.locked
+      : state.locked || state.confirmed
         ? `<a class="textlink" href="/portfolio.html">Your portfolio →</a>`
-        : `<a class="textlink" href="/portfolio.html">${state.spent ? `Change your picks (${money(state.left)} left)` : "Make your picks"} →</a>`;
+        : `<a class="textlink" href="/portfolio.html">${state.spent ? `Change or confirm your picks (${money(state.left)} left)` : "Make your picks"} →</a>`;
     el.innerHTML = `
       <p class="play-label">This week</p>
       <table><thead>${head}</thead><tbody>${rows}</tbody></table>
@@ -52,7 +54,7 @@
       const nav = document.getElementById("nav-account");
       if (nav) nav.textContent = "Your portfolio";
       const cta = document.getElementById("q-intro-cta");
-      if (cta) cta.textContent = state.locked ? "See your portfolio →" : (state.spent ? "Change your picks →" : "Make your picks →");
+      if (cta) cta.textContent = state.locked || state.confirmed ? "See your portfolio →" : (state.spent ? "Change or confirm your picks →" : "Make your picks →");
     }
     if (weekEl) {
       if (state) drawWeek(weekEl, state);

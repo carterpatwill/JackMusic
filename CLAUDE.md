@@ -105,7 +105,10 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   at 0, from saved snapshots (no API calls). refresh.py keeps snapshotting
   past weeks' artists once a day so old picks keep moving.
   Email + password (PBKDF2), session cookie `qd_session`. Tables `users`,
-  `sessions`, `investments` in db.py. Display names are public, so
+  `sessions`, `investments`, `confirmations` (a user's "Confirm my picks"
+  for a week; confirmed picks can't change) in db.py. Portfolio growth
+  chart: `GET /api/portfolio/history`. Profile pages show "your Q$" via
+  `frontend/profile-q.js` (needs the `data-artist-q` slot). Display names are public, so
   `backend/names.py` refuses profane/sexual/hateful names, site/staff names
   and artist names at sign-up; fix misses with `python -m backend.play
   --rename "Old" "New"` or `--hide "Name"` (add USE_LIVE_DB=1 for the live DB).

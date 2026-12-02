@@ -144,7 +144,10 @@
     });
   }
 
-  fetch("/api/artists")
+  // Look the artist up by slug first, so past weeks' artists work too.
+  fetch(`/api/artist/${encodeURIComponent(slug)}`)
+    .then((r) => (r.ok ? r.json() : { week_of: "" }))
+    .then((one) => fetch(one.week_of ? `/api/artists?week=${encodeURIComponent(one.week_of)}` : "/api/artists"))
     .then((r) => r.json())
     .then((data) => {
       const a = (data.artists || []).find((x) => x.slug === slug);

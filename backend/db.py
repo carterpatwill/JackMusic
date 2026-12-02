@@ -151,6 +151,13 @@ CREATE TABLE IF NOT EXISTS sessions (
     expires_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS confirmations (
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    week_of      TEXT NOT NULL,
+    confirmed_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, week_of)
+);
+
 CREATE TABLE IF NOT EXISTS investments (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -576,6 +583,7 @@ def set_on_leaderboard(user_id, on):
 def delete_user(user_id):
     conn = connect()
     conn.execute("DELETE FROM investments WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM confirmations WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.commit()
@@ -591,6 +599,28 @@ def week_artists(week_of):
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+def confirmed_at(user_id, week_of):
+    """When the user confirmed (locked) their picks for the week, or None."""
+    conn = connect()
+    row = conn.execute(
+        "SELECT confirmed_at FROM confirmations WHERE user_id = ? AND week_of = ?",
+        (user_id, week_of),
+    ).fetchone()
+    conn.close()
+    return row["confirmed_at"] if row else None
+
+
+def confirm_week(user_id, week_of):
+    conn = connect()
+    conn.execute(
+        "INSERT INTO confirmations (user_id, week_of, confirmed_at) VALUES (?, ?, ?) "
+        "ON CONFLICT (user_id, week_of) DO NOTHING",
+        (user_id, week_of, datetime.now(timezone.utc).isoformat()),
+    )
+    conn.commit()
+    conn.close()
 
 
 def set_week_investments(user_id, week_of, stakes):

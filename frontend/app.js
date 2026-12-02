@@ -173,41 +173,38 @@ function shufflePhotoStacks() {
   }, 2600);
 }
 
-function featuredCard(a) {
+// The first screen inside each artist's phone: who they are (featured tag or
+// genre, name, two photos), their numbers with "See the data", and the full
+// profile link. Scrolling down from it goes into their reels.
+function phoneIntro(a, featured) {
+  const photos = [1, 2].map((n) =>
+    `<img src="/assets/profile-photos/${esc(a.slug)}-${n}.jpg" alt="" loading="lazy" onerror="this.remove()">`).join("");
   return `
-    <div class="feat">
-      <div class="feat-head">
-        <span class="feat-eyebrow">★ Featured Pick</span>
-        <div class="feat-title">
-          <h3 class="feat-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
-          ${photoStack(a)}
-          ${profileButton(a)}
-        </div>
-      </div>
-      <div class="feat-reel phone-mount" data-slug="${esc(a.slug)}"></div>
-      <div class="feat-info">
-        ${genreLabel(a)}
-        ${statsRow(a)}
-      </div>
-    </div>`;
+    ${featured ? `<span class="qi-eyebrow">★ Featured Pick</span>` : genreLabel(a)}
+    <h3 class="qi-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif; font-size:${nameSize(a.name)}px;">${nameLink(a)}</h3>
+    <a class="qi-photos" href="${esc(a.profile_href || "#")}" aria-label="${esc(a.name)}'s full profile">${photos}</a>
+    ${featured ? genreLabel(a) : ""}
+    ${statsRow(a)}
+    ${profileButton(a)}`;
+}
+
+// Names fill the phone's width without breaking a word: long one-word
+// names ("KadoCKartel", "heartbleeder") get a smaller size.
+// Longer names (11+ letters, like "Scotty Apex") go on one line.
+function nameSize(name) {
+  const n = String(name);
+  const fit = (len) => Math.floor(214 / (len * 0.92));
+  if (n.length >= 11) return Math.max(18, Math.min(34, fit(n.length)));
+  const longest = Math.max(...n.split(/\s+/).map((w) => w.length), 1);
+  return Math.max(18, Math.min(34, fit(longest)));
+}
+
+function featuredCard(a) {
+  return `<div class="phone-card phone-feat"><div class="phone-mount" data-slug="${esc(a.slug)}" data-featured="1"></div></div>`;
 }
 
 function gridCard(a) {
-  return `
-    <div class="reel-card">
-      <div class="reel-head">
-        <h3 class="reel-name" style="font-family:'Vintage2', 'Archivo Black', sans-serif;">${nameLink(a)}</h3>
-        <div class="reel-sub-row">
-          ${profileButton(a)}
-          ${photoStack(a)}
-        </div>
-      </div>
-      <div class="phone-mount" data-slug="${esc(a.slug)}"></div>
-      <div class="reel-info">
-        ${genreLabel(a)}
-        ${statsRow(a)}
-      </div>
-    </div>`;
+  return `<div class="phone-card"><div class="phone-mount" data-slug="${esc(a.slug)}"></div></div>`;
 }
 
 async function loadArtists() {
@@ -226,14 +223,13 @@ async function loadArtists() {
 
     featuredEl.innerHTML = featured ? featuredCard(featured) : "";
     gridEl.innerHTML = others.map(gridCard).join("");
-    shufflePhotoStacks();
     // Each card's phone: the artist's top 5 reels (reels-phone.js). An artist
     // with no saved reels keeps the single reel / Spotify player instead.
     const bySlug = Object.fromEntries(artists.map((a) => [a.slug, a]));
     document.querySelectorAll(".phone-mount").forEach((el) => {
       const a = bySlug[el.dataset.slug];
       if (!a) return;
-      if (window.QDPhone) QDPhone.mount(el, a.slug, { fallback: reel(a) });
+      if (window.QDPhone) QDPhone.mount(el, a.slug, { intro: phoneIntro(a, el.dataset.featured === "1"), fallback: reel(a) });
       else el.innerHTML = reel(a);
     });
   } catch (e) {

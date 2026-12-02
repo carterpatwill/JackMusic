@@ -70,8 +70,10 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (publish date + current views; Topic channels fall back to search), Spotify
   release dates, and stored snapshots. YouTube gives no past view counts, so
   only the snapshot line is true growth over time.
-- `frontend/reels-phone.js` — the scrollable phone on each homepage artist
-  card: 5 music reels per artist, hand-picked in seed.py `MUSIC_REELS`
+- `frontend/reels-phone.js` — the scrollable phone that IS each homepage
+  artist card: the first screen introduces the artist (app.js `phoneIntro`:
+  featured tag or genre, name sized to fit, 2 profile photos, numbers + See
+  the data, Full profile), then scroll down into 5 music reels per artist, hand-picked in seed.py `MUSIC_REELS`
   (about the music, and checked to play on other sites; Instagram blocks
   embedding reels that use licensed music). Only one reel plays at a time.
   `GET /api/artist/{slug}/top-reels`, saved data only. **Add 5 for each new

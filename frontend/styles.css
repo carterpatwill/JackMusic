@@ -543,3 +543,19 @@ a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
   .mkt-index .mkt-act { display: none; }
   .mkt-col { flex-direction: row; gap: 6px; align-items: baseline; }
 }
+
+/* Homepage: each artist is just their phone (reels-phone.js). The first
+   screen introduces them (app.js phoneIntro); scroll down for reels. */
+.phone-card { flex: 0 0 auto; scroll-snap-align: start; }
+.phone-feat { display: flex; justify-content: center; margin-bottom: 36px; }
+.phone-feat .qp-phone { box-shadow: 0 0 0 4px #2EB91F, 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #2A2A2A; }
+.qp-intro .qi-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--green-deep); }
+.qp-intro .genre-label { font-size: 13px; color: #6B6B6B; }
+.qp-intro .qi-name { margin: 0; font-size: 34px; line-height: 1; color: #111111; overflow-wrap: break-word; }
+.qp-intro .qi-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.qp-intro .qi-photos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; display: block; }
+.qp-intro .card-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; text-decoration: none; color: #111111; }
+.qp-intro .card-stat b { font-size: 16px; }
+.qp-intro .card-stat small { font-size: 11px; }
+.qp-intro .see-data { flex-basis: 100%; font-size: 13px; }
+.qp-intro .profile-btn { align-self: flex-start; font-size: 14px; }

@@ -8,7 +8,10 @@
 // tap it to play that reel. Only the current reel and the next one load a
 // player, so a page with several phones stays light.
 //
-//   QDPhone.mount(el, slug, { fallback: "<html if the artist has no reels>" })
+// An optional first screen (opts.intro: HTML) introduces the artist (name,
+// photos, numbers, links); scroll down from it into the reels.
+//
+//   QDPhone.mount(el, slug, { intro: "<first screen>", fallback: "<html if no reels and no intro>" })
 (function () {
   const CSS = `
 .qp { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -25,7 +28,12 @@
 .qp-bar button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(127,127,127,0.4); background: transparent; color: inherit; font-size: 15px; cursor: pointer; }
 .qp-bar button:disabled { opacity: 0.3; cursor: default; }
 .qp-now { min-width: 120px; text-align: center; font-weight: 700; }
-.qp-now small { display: block; font-weight: 500; font-size: 12px; opacity: 0.7; }`;
+.qp-now small { display: block; font-weight: 500; font-size: 12px; opacity: 0.7; }
+.qp-intro { display: flex; flex-direction: column; gap: 10px; padding: 40px 18px 16px; color: #111111; text-align: left; overflow-y: auto; }
+.qp-intro a { color: inherit; }
+.qp-next { margin-top: auto; align-self: center; font-size: 12px; font-weight: 700; color: #6B6B6B; background: none; border: 0; cursor: pointer; padding: 4px 8px; animation: qp-nudge 1.8s ease-in-out infinite; }
+@keyframes qp-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .qp-next { animation: none; } }`;
   function css() {
     if (document.getElementById("qp-css")) return;
     const st = document.createElement("style");
@@ -70,23 +78,25 @@
     });
   });
 
-  function build(el, reels) {
+  function build(el, reels, intro) {
+    const off = intro ? 1 : 0;  // slide index of the first reel
     el.innerHTML = `
       <div class="qp">
         <div class="qp-phone">
           <div class="qp-notch" aria-hidden="true"></div>
-          <div class="qp-screen" tabindex="0" aria-label="Top ${reels.length} reels, scroll for the next">
-            ${reels.map((r) => `
-              <div class="qp-slide" data-i="${r.rank - 1}" data-src="${esc(r.embed)}">
+          <div class="qp-screen" tabindex="0" aria-label="${intro ? "About this artist, then their" : "Top"} ${reels.length} reels, scroll for the next">
+            ${intro ? `<div class="qp-slide qp-intro" data-i="0">${intro}${reels.length ? `<button type="button" class="qp-next">Reels ↓</button>` : ""}</div>` : ""}
+            ${reels.map((r, k) => `
+              <div class="qp-slide" data-i="${k + off}" data-src="${esc(r.embed)}">
                 <span class="qp-rank">#${r.rank}</span>
                 <button class="qp-cover" type="button" aria-label="Play reel #${r.rank}"></button>
               </div>`).join("")}
           </div>
         </div>
         <div class="qp-bar">
-          <button type="button" data-step="-1" aria-label="Previous reel">↑</button>
+          <button type="button" data-step="-1" aria-label="Previous">↑</button>
           <span class="qp-now"></span>
-          <button type="button" data-step="1" aria-label="Next reel">↓</button>
+          <button type="button" data-step="1" aria-label="Next">↓</button>
         </div>
       </div>`;
     const screen = el.querySelector(".qp-screen");
@@ -97,7 +107,7 @@
 
     function load(i) {  // create the Instagram player only when needed
       const s = slides[i];
-      if (!s || s.querySelector("iframe")) return;
+      if (!s || !s.dataset.src || s.querySelector("iframe")) return;
       const f = document.createElement("iframe");
       f.src = s.dataset.src;
       f.title = `Reel #${i + 1}`;
@@ -119,8 +129,9 @@
       current = i;
       load(i); load(i + 1);
       if (nowPlaying && slides.includes(nowPlaying) && nowPlaying !== slides[i]) stop(nowPlaying);
-      const r = reels[i];
-      now.innerHTML = `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`;
+      const r = reels[i - off];
+      now.innerHTML = r ? `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`
+        : `Top ${reels.length} reels<small>scroll down</small>`;
       up.disabled = i === 0;
       down.disabled = i === slides.length - 1;
     }
@@ -136,6 +147,8 @@
       start(s);
     }));
     [up, down].forEach((b) => b.addEventListener("click", () => go(current + Number(b.dataset.step))));
+    const next = el.querySelector(".qp-next");
+    if (next) next.addEventListener("click", () => go(1));
     screen.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); go(current + 1); }
       if (e.key === "ArrowUp") { e.preventDefault(); go(current - 1); }
@@ -148,8 +161,12 @@
     const fallback = (opts && opts.fallback) || "";
     fetch(`/api/artist/${encodeURIComponent(slug)}/top-reels`)
       .then((r) => (r.ok ? r.json() : { reels: [] }))
-      .then((d) => { if ((d.reels || []).length) build(el, d.reels); else el.innerHTML = fallback; })
-      .catch(() => { el.innerHTML = fallback; });
+      .then((d) => {
+        const reels = d.reels || [];
+        if (reels.length || (opts && opts.intro)) build(el, reels, opts && opts.intro);
+        else el.innerHTML = fallback;
+      })
+      .catch(() => { if (opts && opts.intro) build(el, [], opts.intro); else el.innerHTML = fallback; });
   }
 
   window.QDPhone = { mount };

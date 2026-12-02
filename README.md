@@ -57,9 +57,10 @@ The repo is public, so it deploys on [Render](https://render.com) as a
 | Start command | `uvicorn backend.app:app --host 0.0.0.0 --port $PORT` |
 | Environment | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `YOUTUBE_API_KEY`, `ADMIN_TOKEN` (any random string), `DATABASE_URL` (Neon Postgres), `KIT_API_KEY`, `KIT_FORM_ID`, `RESEND_API_KEY`, `NOTIFY_EMAIL` |
 
-On start the server fetches fresh stats if the newest snapshot is older than
-`STALE_AFTER_HOURS` (default 12), so a new deploy isn't empty. The
-"Refresh stats" button only shows on localhost.
+Stats are taken only by the server's own timer: a snapshot whenever the
+newest one is 4+ hours old (while the server is awake). Visitors never
+trigger API calls, so traffic can't use up the API allowance.
+The "Refresh stats" button only shows on localhost.
 
 **Database:** with `DATABASE_URL` set (a free [Neon](https://neon.tech)
 Postgres), stats history, artists and subscribers persist across deploys,

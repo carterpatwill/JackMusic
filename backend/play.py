@@ -155,12 +155,7 @@ def _metric_pct(points, lock):
     return (end[1] - start[1]) / start[1] * 100
 
 
-def daily_close(now=None):
-    """The most recent midnight, Pacific. Q$ values only move once a day, at
-    this "market close": a pick confirmed today shows its first change
-    tomorrow."""
-    now = (now or datetime.now(timezone.utc)).astimezone(PACIFIC)
-    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+SNAPSHOT_EVERY_HOURS = 4  # the scheduled refresh (.github/workflows/refresh.yml)
 
 
 def start_for(user_id, week_of, confirms):
@@ -234,9 +229,9 @@ def week_state(user=None, week_of=None, now=None):
     stakes = [i for i in db.all_investments() if i["week_of"] == week_of]
     confirms = db.all_confirmations(user["id"]) if user else {}
     start = start_for(user["id"], week_of, confirms) if user else lock_at(week_of)
-    close = daily_close(now)
+    close = now  # the market never closes: values move with every snapshot
 
-    mine = {i["artist_id"]: i["amount"] for i in stakes if user and i["user_id"] == user["id"]}
+    mine ={i["artist_id"]: i["amount"] for i in stakes if user and i["user_id"] == user["id"]}
     out = []
     for a in artists:
         mult, status, detail = growth(series[a["id"]], start, close)
@@ -268,10 +263,10 @@ def week_state(user=None, week_of=None, now=None):
         "lock_at": lock_at(week_of).isoformat(),
         # The user locked their own picks early with "Confirm my picks".
         "confirmed": bool(user and confirms.get((user["id"], week_of))),
-        # When this user's picks start growing (confirm or lock), and the
-        # first daily close after that, when the first change shows.
+        # When this user's picks start growing (confirm or lock); the first
+        # change shows with the next snapshot (every SNAPSHOT_EVERY_HOURS).
         "starts_at": start.isoformat(),
-        "first_change_at": (daily_close(start) + timedelta(days=1)).isoformat(),
+        "snapshot_every_hours": SNAPSHOT_EVERY_HOURS,
         "spent": spent,
         "left": WEEKLY_BUDGET - spent,
         "value": _money(sum(a["value"] for a in out)),
@@ -293,7 +288,7 @@ def _valued(rows, now=None):
     ids = sorted({r["artist_id"] for r in rows})
     series = db.view_snapshots(ids)
     confirms = db.all_confirmations()
-    close = daily_close(now)
+    close = now or datetime.now(timezone.utc)
     cache = {}
     for r in rows:
         start = start_for(r["user_id"], r["week_of"], confirms)
@@ -331,21 +326,21 @@ def portfolio(user, now=None):
 
 
 def portfolio_history(user, now=None, artist_id=None):
-    """The user's total Q$ value over time, one point a day from their first
-    lock to now (for the portfolio growth chart). put_in steps up as each
-    week's picks lock; value = what those picks are worth at that time.
+    """The user's total Q$ value over time (the portfolio growth chart), like
+    a crypto chart: the market never closes, so there's a point at every
+    stats snapshot since their picks started. put_in steps up as each week's
+    picks start; value = what those picks were worth at that moment.
     With artist_id: just that one pick ("your pick since you invested")."""
     now = now or datetime.now(timezone.utc)
     rows = db.all_investments(user["id"])
     if artist_id is not None:
         rows = [r for r in rows if r["artist_id"] == artist_id]
     if not rows:
-        return {"points": [], "first_start": None, "first_change_at": None}
+        return {"points": [], "first_start": None, "snapshot_every_hours": SNAPSHOT_EVERY_HOURS}
     confirms = db.all_confirmations(user["id"])
     starts = {r["week_of"]: start_for(user["id"], r["week_of"], confirms) for r in rows}
     first = min(starts.values())
-    first_change = daily_close(first) + timedelta(days=1)
-    meta = {"first_start": first.isoformat(), "first_change_at": first_change.isoformat()}
+    meta = {"first_start": first.isoformat(), "snapshot_every_hours": SNAPSHOT_EVERY_HOURS}
     if now < first:
         return {"points": [], **meta}
     series = db.view_snapshots(sorted({r["artist_id"] for r in rows}))
@@ -360,12 +355,10 @@ def portfolio_history(user, now=None, artist_id=None):
             value += r["amount"] * growth(series[r["artist_id"]], start, t)[0]
         return {"at": t.isoformat(), "put_in": put_in, "value": _money(value)}
 
-    # The day you started (your Q$ as put in), then one point per daily close.
-    points = [point(first)]
-    t, last = first_change, daily_close(now)
-    while t <= last:
-        points.append(point(t))
-        t = daily_close(t + timedelta(days=1, hours=2))  # next midnight (DST-safe)
+    # When you started (your Q$ as put in), then a point at every snapshot
+    # of your artists after that.
+    times = sorted({_parse(t) for a in series.values() for t, _, _ in a})
+    points = [point(first)] + [point(t) for t in times if first < t <= now]
     return {"points": points, **meta}
 
 

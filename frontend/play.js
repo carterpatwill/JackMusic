@@ -39,10 +39,10 @@
     return (p > 0 ? "+" : "") + p.toFixed(p !== 0 && Math.abs(p) < 1 ? 2 : 1) + "%";
   }
 
-  // "Wednesday, Dec 2": when confirmed picks show their first change
-  // (the next midnight, Pacific, after they were confirmed).
-  function firstChangeDay(state) {
-    return new Date(state.first_change_at).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+  // Chart labels like "Dec 2, 4 PM" (the market never closes, so points
+  // come in through the day, about every 4 hours).
+  function whenLabel(iso) {
+    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "America/Los_Angeles" });
   }
 
   // "Sunday, Dec 6": the last day picks can change.
@@ -82,7 +82,7 @@
   // Lock in this week's picks early. Asks first; returns the new state or null.
   async function confirmPicks(state) {
     const left = state.left ? ` You still have ${money(state.left)} left, and unspent Q dollars don't carry over.` : "";
-    const ok = confirm(`Confirm your picks for this week? You won't be able to change them after this. They start growing tomorrow, when the market opens at midnight (Pacific).${left}`);
+    const ok = confirm(`Confirm your picks for this week? You won't be able to change them after this. They start growing right away, with new numbers about every 4 hours.${left}`);
     if (!ok) return null;
     return api("/api/play/confirm", { method: "POST" });
   }
@@ -114,7 +114,7 @@
       const a = state.artists.find((x) => x.slug === slug);
       if (!a) { el.remove(); return; }
       const here = encodeURIComponent(location.pathname + location.search);
-      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Confirm your picks and they start growing the next day, when the market opens at midnight (Pacific); unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
+      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Confirm your picks and they start growing right away; the market never closes, with new numbers about every 4 hours. Unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
       let body;
       if (!state.user) {
         body = `
@@ -141,7 +141,7 @@
           <h3>Your picks are confirmed</h3>
           ${qTotals(state)}
           <p>${a.stake ? `You put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level)` +
-            (a.growth_pct != null ? `. It's worth ${money(a.value)} now. ${esc(growthLine(a, state))}` : `. Its first change shows ${esc(firstChangeDay(state))}, when the market opens.`)
+            (a.growth_pct != null ? `. It's worth ${money(a.value)} now. ${esc(growthLine(a, state))}` : `. Its first change shows with the next stats update, within about 4 hours.`)
             : `You didn't put Q dollars into ${esc(a.name)} this week.`}
           Your picks this week: ${esc(picksLine(state))}.</p>
           ${a.stake ? `<div data-pick-trend></div>` : ""}
@@ -234,14 +234,13 @@
     try { h = await api(`/api/portfolio/history?artist=${encodeURIComponent(slug)}`); } catch (e) { return; }
     const head = `<p class="play-label" style="margin-top:8px;">Your pick since you invested</p>`;
     if (!h.points || h.points.length < 2) {
-      const when = h.first_change_at ? firstChangeDay({ first_change_at: h.first_change_at }) : "tomorrow";
-      el.innerHTML = `${head}<p class="pf-small">Your ${esc(name)} line starts here. The first point shows ${esc(when)}, when the market opens at midnight (Pacific), then one each day.</p>`;
+      el.innerHTML = `${head}<p class="pf-small">Your ${esc(name)} line starts here. A new point comes in with every stats update, about every 4 hours, around the clock.</p>`;
       return;
     }
     el.innerHTML = `${head}<div style="position:relative; height:180px;"><canvas aria-label="Your Q dollars in ${esc(name)} since you invested"></canvas></div>`;
     let Chart;
     try { Chart = await loadChart(); } catch (e) { return; }
-    const labels = h.points.map((p) => new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }));
+    const labels = h.points.map((p) => whenLabel(p.at));
     new Chart(el.querySelector("canvas"), {
       type: "line",
       data: {
@@ -254,10 +253,10 @@
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
-        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false } } },
+        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 7 } } },
       },
     });
   }
 
-  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, firstChangeDay, renderInvestBlock, LEVELS };
+  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, whenLabel, renderInvestBlock, LEVELS };
 })();

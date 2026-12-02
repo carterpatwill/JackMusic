@@ -26,6 +26,7 @@ YT_CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 
 TIMEOUT = 15
 PAST_ARTIST_EVERY = timedelta(hours=20)  # how often past weeks' artists get a snapshot
+PAST_PER_RUN = 30  # past artists per refresh (6 refreshes a day -> up to 180 a day)
 
 
 class RefreshError(RuntimeError):
@@ -137,14 +138,18 @@ def refresh_week(week_of=None):
         (week_of,),
     ).fetchall()
     # Past weeks' artists keep being tracked (Q dollar picks keep moving with
-    # them), but only once a day: their newest snapshot must be older than
-    # PAST_ARTIST_EVERY. YouTube costs ~1 unit each; Instagram is saved 12h.
+    # them), about once a day (newest snapshot older than PAST_ARTIST_EVERY),
+    # and at most PAST_PER_RUN per refresh, longest-waiting first, so a big
+    # archive never turns into one burst of Instagram calls. Each costs 1
+    # YouTube unit and 1 Instagram call.
     cutoff = (datetime.now(timezone.utc) - PAST_ARTIST_EVERY).isoformat()
     rows = list(rows) + list(conn.execute(
-        "SELECT a.* FROM artists a WHERE a.week_of < ? AND COALESCE("
-        "(SELECT MAX(s.captured_at) FROM snapshots s WHERE s.artist_id = a.id), '') < ? "
-        "ORDER BY a.week_of DESC, a.sort_order",
-        (week_of, cutoff),
+        "SELECT a.*, COALESCE((SELECT MAX(s.captured_at) FROM snapshots s "
+        "WHERE s.artist_id = a.id), '') AS last_snap FROM artists a "
+        "WHERE a.week_of < ? AND COALESCE((SELECT MAX(s.captured_at) FROM snapshots s "
+        "WHERE s.artist_id = a.id), '') < ? "
+        "ORDER BY last_snap ASC, a.week_of DESC, a.sort_order LIMIT ?",
+        (week_of, cutoff, PAST_PER_RUN),
     ).fetchall())
 
     results = []
@@ -173,14 +178,16 @@ def refresh_week(week_of=None):
             except Exception as e:  # noqa: BLE001
                 entry["errors"].append(f"youtube: {e}")
 
-        # --- Instagram (follower count + total Reel views, from one profile
-        # fetch that is saved for 12 hours) ---
+        # --- Instagram: the follower count is 1 call (or free, from a saved
+        # profile under 12 hours old). Reel views come only from the saved
+        # profile (refilled for this week's artists twice a day by the chart
+        # warm-up), so a snapshot never pages through posts. ---
         ig_followers = ig_views = None
         ig_user = instagram.username_from_url(ar["instagram_url"])
         if ig_user and instagram.configured():
             try:
-                ig_views = instagram.reel_views(ig_user)
                 ig_followers = instagram.followers(ig_user)
+                ig_views = instagram.reel_views(ig_user, fetch=False)
             except Exception as e:  # noqa: BLE001
                 entry["errors"].append(f"instagram: {e}")
 
@@ -228,7 +235,8 @@ if __name__ == "__main__":
 
     load_dotenv()
     db.init_db()
-    out = refresh_week()
+    with usage.scheduled():  # live calls are only allowed inside this
+        out = refresh_week()
     print(f"Snapshot taken at {out['captured_at']} for week {out['week_of']}:")
     for a in out["artists"]:
         line = (

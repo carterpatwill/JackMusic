@@ -42,10 +42,13 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 - A snapshot is one row per artist per refresh. No trend appears until there
   is a snapshot ~a week older than the latest one; refreshing more often is
   fine (it always compares against ~a week back).
-- Refresh is **manual** (a button, shown on localhost only). No cron/scheduler
-  by design; on startup the server also refreshes if the newest snapshot is
-  older than `STALE_AFTER_HOURS` (default 12), which keeps a sleeping free-tier
-  host current. Deployment notes are in README ("Deploying (Render)").
+- Refresh runs **only on the server's own clock**: `app._refresh_timer`
+  takes a snapshot when the newest one is 4+ hours old (checked every 15
+  min while the server is up; Render's free server sleeps when idle, so
+  quiet nights have fewer points). No outside cron, by choice. Visits and
+  page loads NEVER call YouTube/Instagram/Spotify: live calls are only
+  allowed inside `usage.scheduled()`, everything else serves saved copies,
+  so traffic can't spend API allowance. Deployment notes are in README.
 
 ## Files
 
@@ -67,7 +70,9 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (publish date + current views; Topic channels fall back to search), Spotify
   release dates, and stored snapshots. YouTube gives no past view counts, so
   only the snapshot line is true growth over time.
-- `frontend/trends.js` — homepage "How They're Trending" chart: growth % over
+- `frontend/q-dollars.html` — the Q Dollars page (menu "Q Dollars"): rules,
+  this week's crowd picks + leaderboard (`home-play.js`), and the trends chart.
+- `frontend/trends.js` — the trends chart on q-dollars.html: growth % over
   time for each current artist, with 4 toggles (YouTube views, YouTube subs,
   Instagram Reel views, Instagram followers), from saved snapshots
   (`GET /api/trends`, DB only, no API calls). Instagram Reel views = sum of
@@ -146,9 +151,10 @@ keys, so local calls spend the live site's allowance. Spotify has already
 blocked the app for ~20h after repeated local restarts. `backend/usage.py`
 enforces:
 
-- **Live calls only on the host** (`RENDER`) or with `LIVE_APIS=1`. Otherwise
-  every fetch serves the saved copy in `api_cache` or raises `OfflineError`;
-  stats refresh and startup refresh are off. Drafts of a new week therefore
+- **Live calls only inside the scheduled refresh** (`usage.scheduled()`), and
+  only on the host (`RENDER`) or with `LIVE_APIS=1`. Everywhere else every
+  fetch serves the saved copy in `api_cache` or raises `OfflineError`; no
+  visitor request can call an API. Drafts of a new week therefore
   show no live data for new artists, by design.
 - **Rate-limit blocks are saved in the DB** (`blocked:spotify`,
   `blocked:instagram`), so restarts wait them out instead of retrying.

@@ -19,10 +19,10 @@
     const status = state.locked
       ? "Picks are locked. New artists and a fresh Q$10 drop Monday afternoon."
       : state.confirmed
-        ? `Your picks are confirmed and grow each day at midnight (Pacific). Worth ${money(state.value)} now.`
+        ? `Your picks are confirmed and moving. The market never closes: new numbers come in about every 4 hours. Worth ${money(state.value)} now.`
         : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
     const cta = !you
-      ? `<a class="textlink" href="/portfolio.html">Sign up to make your picks →</a>`
+      ? `<a class="textlink" href="/portfolio.html?signup=1">Sign up to make your picks →</a>`
       : state.locked || state.confirmed
         ? `<a class="textlink" href="/portfolio.html">Your portfolio →</a>`
         : `<a class="textlink" href="/portfolio.html">${state.spent ? `Change or confirm your picks (${money(state.left)} left)` : "Make your picks"} →</a>`;
@@ -45,6 +45,32 @@
       <div class="links"><a class="textlink muted" href="/portfolio.html">Full leaderboard →</a></div>`;
   }
 
+  // Logged out on the Q Dollars page: a blurred look at a portfolio with a
+  // card on top that sends you to make an account. Decorative only.
+  function drawLocked(el, state) {
+    const rows = state.artists.map((a) => `<tr><td>${esc(a.name)}</td><td class="num">Q$2 · follow</td><td class="num">Q$2</td></tr>`).join("");
+    const next = encodeURIComponent(location.pathname);
+    el.innerHTML = `
+      <div class="q-locked">
+        <div class="q-locked-mock" aria-hidden="true">
+          <div class="play">
+            <p class="play-label">Your portfolio</p>
+            <div class="q-totals"><span>Q Dollars invested <b>Q$10</b></span><span>Worth now <b>Q$10</b></span></div>
+            <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Worth now</th></tr></thead><tbody>${rows}</tbody></table>
+            <svg viewBox="0 0 300 70" width="100%" height="70" preserveAspectRatio="none"><polyline fill="none" stroke="#267D1D" stroke-width="3" points="0,60 40,58 80,50 120,54 160,40 200,34 240,22 300,12"/></svg>
+          </div>
+        </div>
+        <div class="q-locked-over">
+          <div class="q-locked-card">
+            <h3>See your portfolio</h3>
+            <p>Make an account to back this week's artists and watch your picks grow.</p>
+            <a class="q-locked-btn" href="/portfolio.html?signup=1&next=${next}">Create an account</a>
+            <p class="pf-small">Already have one? <a class="textlink" href="/portfolio.html?next=${next}">Log in</a></p>
+          </div>
+        </div>
+      </div>`;
+  }
+
   async function init() {
     const weekEl = document.getElementById("q-week");
     const boardEl = document.getElementById("q-board");
@@ -56,6 +82,8 @@
       const cta = document.getElementById("q-intro-cta");
       if (cta) cta.textContent = state.locked || state.confirmed ? "See your portfolio →" : (state.spent ? "Change or confirm your picks →" : "Make your picks →");
     }
+    const lockedEl = document.getElementById("q-locked");
+    if (lockedEl && state && !state.user) drawLocked(lockedEl, state);
     if (weekEl) {
       if (state) drawWeek(weekEl, state);
       else weekEl.innerHTML = `<p class="pf-small">Couldn't load this week's picks.</p>`;

@@ -24,6 +24,9 @@
   .pf-page .lede .textlink { font-size: 15px; white-space: nowrap; }
   .pf-how { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
   .pf-how .q-rules { margin-bottom: 0; }
+  .auth-box { max-width: 480px; }
+  .auth-box h3 { margin-bottom: 12px; }
+  .auth-switch { margin: 4px 0 0 0; font-size: 15px; color: var(--muted); }
   .pf-check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
 </style>
 </head>
@@ -50,7 +53,7 @@
       <ul class="q-rules">
         <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
         <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
-        <li>Confirm your picks early and they start growing the next day, when the market opens at midnight (Pacific).</li>
+        <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
         <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
         <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
       </ul>
@@ -70,9 +73,11 @@
 
   // ---- Logged out: log in / sign up --------------------------------------
   function drawAuth() {
+    // One box: Log in, with a link that switches it to Create an account
+    // (and back). ?signup=1 opens straight to Create an account.
     root.innerHTML = `
-      <div class="play-grid">
-        <div class="play">
+      <div class="play auth-box">
+        <div id="auth-login">
           <h3>Log in</h3>
           <form id="login-form">
             <label for="li-email">Email</label>
@@ -82,9 +87,10 @@
             <button type="submit">Log in</button>
             <p class="play-msg" id="li-msg"></p>
           </form>
+          <p class="auth-switch">Don't have an account? <button type="button" class="textlink" data-auth="signup">Create an account</button></p>
         </div>
-        <div class="play">
-          <h3>Sign up</h3>
+        <div id="auth-signup" hidden>
+          <h3>Create an account</h3>
           <form id="signup-form">
             <label for="su-name">Display name</label>
             <input id="su-name" type="text" autocomplete="nickname" maxlength="24" required>
@@ -97,9 +103,17 @@
             <button type="submit">Create account</button>
             <p class="play-msg" id="su-msg"></p>
           </form>
+          <p class="auth-switch">Already have an account? <button type="button" class="textlink" data-auth="login">Log in</button></p>
         </div>
       </div>
       <div class="play" id="board"></div>`;
+    const showAuth = (which) => {
+      document.getElementById("auth-login").hidden = which !== "login";
+      document.getElementById("auth-signup").hidden = which !== "signup";
+      document.getElementById(which === "login" ? "li-email" : "su-name").focus({ preventScroll: true });
+    };
+    root.querySelectorAll("[data-auth]").forEach((b) => b.addEventListener("click", () => showAuth(b.dataset.auth)));
+    if (new URLSearchParams(location.search).get("signup") === "1") showAuth("signup");
     const done = () => { if (safeNext) location.href = safeNext; else load(); };
     const wire = (formId, msgId, path, body) => {
       document.getElementById(formId).addEventListener("submit", async (e) => {
@@ -153,8 +167,8 @@
         ${QDPlay.qTotals(state)}
         <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Worth now</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
         <p>${started
-          ? "Your picks are locked in and moving with each artist's YouTube views and Instagram followers. New values come in each day at midnight (Pacific)."
-          : `Your picks are locked in. The first change shows ${esc(QDPlay.firstChangeDay(state))}, when the market opens at midnight (Pacific).`}</p>`;
+          ? "Your picks are locked in and moving with each artist's YouTube views and Instagram followers. New values come in about every 4 hours, around the clock."
+          : "Your picks are locked in. The first change shows with the next stats update, within about 4 hours."}</p>`;
     } else if (!state.locked) {
       const rows = a.map((x) => {
         const room = x.stake + state.left;
@@ -167,7 +181,7 @@
       body = `
         <h3>This week</h3>
         ${QDPlay.qTotals(state)}
-        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing tomorrow when the market opens. Unconfirmed picks still count at the Sunday lock.</p>` : ""}
+        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing right away. Unconfirmed picks still count at the Sunday lock.</p>` : ""}
         <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
         <p>Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
         <div class="links">
@@ -276,10 +290,10 @@
     const head = `<p class="play-label">Your Q$ growth</p>`;
     if (h.points.length < 2) {
       const when = h.first_start && state.confirmed
-        ? `Your first change shows ${esc(QDPlay.firstChangeDay({ first_change_at: h.first_change_at }))}, when the market opens at midnight (Pacific), then a new point each day.`
+        ? "Your first point comes in with the next stats update, within about 4 hours, then a new one about every 4 hours, around the clock."
         : state.spent
-          ? `It starts the day after you confirm your picks (or after they lock at the end of ${esc(lockDay(state))}), with a new point each day at midnight (Pacific).`
-          : "Make and confirm your picks, and it starts the next day with a new point each day.";
+          ? `It starts when you confirm your picks (or when they lock at the end of ${esc(lockDay(state))}), with a new point about every 4 hours.`
+          : "Make and confirm your picks, and it starts right away with a new point about every 4 hours.";
       el.innerHTML = `${head}<p>Your growth chart will show what your Q dollars are worth over time. ${when}</p>`;
       return;
     }
@@ -287,7 +301,7 @@
       <p class="pf-small">Green: what your Q dollars are worth. Gray: what you put in.</p>`;
     let Chart;
     try { Chart = await loadChart(); } catch (e) { return; }
-    const labels = h.points.map((p) => new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }));
+    const labels = h.points.map((p) => QDPlay.whenLabel(p.at));
     if (growthChart) growthChart.destroy();
     growthChart = new Chart(el.querySelector("canvas"), {
       type: "line",
@@ -301,7 +315,7 @@
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
-        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false } } },
+        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } },
       },
     });
   }

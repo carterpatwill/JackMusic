@@ -29,7 +29,7 @@
         const status = state.locked
           ? `Locked. Worth ${money(a.value)} now.`
           : state.confirmed
-            ? (a.change_pct != null ? `Confirmed. Worth ${money(a.value)} now.` : "Confirmed. Its first change shows tomorrow, when the market opens.")
+            ? (a.change_pct != null ? `Confirmed. Worth ${money(a.value)} now.` : "Confirmed. Its first change shows with the next stats update, within about 4 hours.")
             : "Saved, not confirmed yet.";
         const next = !state.locked && !state.confirmed ? link(invest, "Change or confirm →") : link("/portfolio.html", "Your portfolio →");
         show(`You put <b style="color:#111111">${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake] || "")} level). ${status} ${next}`);

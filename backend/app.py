@@ -56,82 +56,83 @@ async def revalidate_static(request: Request, call_next):
 
 db.init_db()
 
-# How old the newest stats snapshot can be before the server fetches fresh
-# ones when it starts. On a host that sleeps when idle (e.g. Render's free
-# tier) every wake-up is a start, so stats stay current without a scheduler.
-STALE_AFTER_HOURS = float(os.environ.get("STALE_AFTER_HOURS", "12"))
-
+# Stats refresh: ONLY the server's own clock starts it (_refresh_timer, a
+# snapshot when the newest one is REFRESH_EVERY old), or the admin-token
+# POST /api/refresh. Visits and page loads never call YouTube / Instagram /
+# Spotify; they serve the saved copies (see usage.scheduled()). So however
+# much traffic the site gets, it's at most one refresh every 4 hours.
+# (Render's free server sleeps when idle, so quiet nights have fewer points.)
 _refresh_lock = threading.Lock()
-_last_stale_check = float("-inf")
-# A visit checks the snapshot age at most this often (seconds), so busy
-# traffic costs one cheap DB query every few minutes, not one per request.
-STALE_CHECK_EVERY = 600
+_last_refresh = float("-inf")
+MIN_REFRESH_GAP = 30 * 60  # even with the token, at most one refresh per 30 min
+REFRESH_EVERY_HOURS = 4
+TIMER_CHECK_EVERY = 15 * 60  # the timer looks at the clock every 15 minutes
 
 
-def _snapshot_if_stale():
-    """Take a stats snapshot if the newest one is older than STALE_AFTER_HOURS.
-    The lock stops a startup refresh and a visit-triggered one overlapping."""
-    from datetime import datetime, timedelta, timezone
-
-    if not _refresh_lock.acquire(blocking=False):
-        return
-    try:
-        conn = db.connect()
-        row = conn.execute(
-            "SELECT MAX(s.captured_at) AS last FROM snapshots s "
-            "JOIN artists a ON a.id = s.artist_id WHERE a.week_of = ?",
-            (db.latest_week(),),
-        ).fetchone()
-        conn.close()
-        last = row["last"] if row else None
-        if not last or datetime.now(timezone.utc) - datetime.fromisoformat(last) >= timedelta(hours=STALE_AFTER_HOURS):
-            refresh.refresh_week()
-            print("Stale stats: snapshot taken.")
-    except Exception as e:  # noqa: BLE001 - never block startup on a fetch problem
-        print(f"Stats refresh skipped: {type(e).__name__}")
-    finally:
-        _refresh_lock.release()
-
-
-def _refresh_if_stale():
+def scheduled_refresh():
+    """Take a snapshot (this week's artists + past artists due one), then
+    re-fill the profile chart caches for this week's artists. Live API calls
+    are allowed only inside this function."""
     from . import usage
 
-    if not usage.live_apis():
-        print("Live API calls off on this machine: serving saved data only.")
-        return
-
-    _snapshot_if_stale()
-    # Warm the chart caches (YouTube/Instagram/Spotify) so the first visitor
-    # to a profile doesn't wait on those APIs. Only on the host (Render sets
-    # RENDER): locally, --reload restarts would burn Meta's small hourly quota.
-    if not (os.environ.get("RENDER") or os.environ.get("WARM_CACHES")):
-        return
-    try:
+    with usage.scheduled():
+        # Chart caches first (they only re-fetch what has expired: YouTube
+        # 6h, Instagram 12h, Spotify 24h), so the snapshot can read Reel
+        # views from a fresh saved Instagram profile instead of fetching.
+        warmed = 0
         for a in db.get_artists_for_week():
-            history.artist_history(a["slug"])
-        print("Startup: profile chart data cached.")
-    except Exception as e:  # noqa: BLE001
-        print(f"Startup chart warm-up skipped: {type(e).__name__}")
+            try:
+                history.artist_history(a["slug"])
+                warmed += 1
+            except Exception as e:  # noqa: BLE001 - one artist shouldn't stop the rest
+                print(f"Chart cache for {a['slug']} skipped: {type(e).__name__}")
+        result = refresh.refresh_week()
+        result["charts_warmed"] = warmed
+    return result
 
 
-def _refresh_on_visit():
-    """The server only restarts when the host puts it to sleep, and a site
-    that keeps getting visits may never sleep. So visits also check the
-    snapshot age (throttled) and refresh in the background when it's stale."""
-    global _last_stale_check
-    from . import usage
+def _newest_snapshot_age_hours():
+    from datetime import datetime, timezone
 
-    now = time.monotonic()
-    if now - _last_stale_check < STALE_CHECK_EVERY or not usage.live_apis():
-        return
-    _last_stale_check = now
-    threading.Thread(target=_snapshot_if_stale, daemon=True).start()
+    conn = db.connect()
+    row = conn.execute(
+        "SELECT MAX(s.captured_at) AS last FROM snapshots s "
+        "JOIN artists a ON a.id = s.artist_id WHERE a.week_of = ?",
+        (db.latest_week(),),
+    ).fetchone()
+    conn.close()
+    last = row["last"] if row else None
+    if not last:
+        return None
+    t = datetime.fromisoformat(last)
+    if not t.tzinfo:
+        t = t.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - t).total_seconds() / 3600
+
+
+def _refresh_timer():
+    """Runs for as long as the server is up: every TIMER_CHECK_EVERY it checks
+    the clock and takes a snapshot only if the newest one is at least
+    REFRESH_EVERY_HOURS old. Traffic has no effect on how often this runs."""
+    while True:
+        try:
+            age = _newest_snapshot_age_hours()
+            if (age is None or age >= REFRESH_EVERY_HOURS) and _refresh_lock.acquire(blocking=False):
+                try:
+                    out = scheduled_refresh()
+                    print(f"Timer: snapshot taken at {out.get('captured_at')}.")
+                finally:
+                    _refresh_lock.release()
+        except Exception as e:  # noqa: BLE001 - never let the timer die
+            print(f"Timer: refresh skipped ({type(e).__name__}).")
+        time.sleep(TIMER_CHECK_EVERY)
 
 
 @app.on_event("startup")
-def _startup_refresh():
-    # Run in the background so the site starts serving immediately.
-    threading.Thread(target=_refresh_if_stale, daemon=True).start()
+def _start_refresh_timer():
+    # Only where live calls are allowed at all (the host, or LIVE_APIS=1).
+    if os.environ.get("RENDER") or os.environ.get("LIVE_APIS", "").strip() == "1":
+        threading.Thread(target=_refresh_timer, daemon=True).start()
 
 
 @app.get("/")
@@ -141,7 +142,6 @@ def index():
 
 @app.get("/api/artists")
 def api_artists(week: Optional[str] = None):
-    _refresh_on_visit()
     week_of = None if (week in (None, "", "latest")) else week
     return {
         "week_of": week_of or db.latest_week(),
@@ -204,24 +204,39 @@ def api_artist_history(slug: str):
 
 
 def _authorized(request: Request, token: Optional[str]) -> bool:
+    import hmac
+
     admin = os.environ.get("ADMIN_TOKEN")
     if admin:
-        return token == admin
-    # No token configured -> allow localhost only.
+        return bool(token) and hmac.compare_digest(token, admin)
+    if os.environ.get("RENDER"):
+        return False  # on the host the token is required, full stop
+    # Local, no token configured -> allow localhost only.
     client = request.client.host if request.client else ""
     return client in ("127.0.0.1", "::1", "localhost")
 
 
 @app.post("/api/refresh")
 def api_refresh(request: Request, x_admin_token: Optional[str] = Header(default=None)):
+    """The scheduled job's endpoint (every 4 hours). Token-only."""
+    global _last_refresh
     if not _authorized(request, x_admin_token):
         raise HTTPException(status_code=401, detail="Not authorized to refresh.")
+    if not _refresh_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A refresh is already running.")
     try:
-        result = refresh.refresh_week()
+        if time.monotonic() - _last_refresh < MIN_REFRESH_GAP:
+            raise HTTPException(status_code=429, detail="Refreshed less than 30 minutes ago.")
+        _last_refresh = time.monotonic()
+        result = scheduled_refresh()
     except refresh.RefreshError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"Fetch failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Fetch failed: {type(e).__name__}")
+    finally:
+        _refresh_lock.release()
     return JSONResponse(result)
 
 

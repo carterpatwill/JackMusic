@@ -133,10 +133,18 @@ def followers(username):
     return data["business_discovery"].get("followers_count")
 
 
-def reel_views(username):
+def reel_views(username, fetch=True):
     """Total views across the artist's recent Reels (Instagram only reports
     views per Reel). Uses the saved profile when it's fresh, so a stats
-    refresh doesn't add calls beyond the regular 12-hour profile fetch."""
+    refresh doesn't add calls beyond the regular 12-hour profile fetch.
+    fetch=False: only from the saved profile (None if there isn't one)."""
+    if not fetch:
+        from . import db
+
+        saved = db.cache_get(f"instagram:profile:{username}", max_age=_TTL)
+        posts = (saved or {}).get("posts") or []
+        views = [p["views"] for p in posts if p.get("views") is not None]
+        return sum(views) if views else None
     posts = profile(username).get("posts") or []
     views = [p["views"] for p in posts if p.get("views") is not None]
     return sum(views) if views else None

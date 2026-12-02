@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q Dollars · Quigley Discovery</title>
+<meta name="description" content="Q Dollars on Quigley Discovery: Q$10 a week to back the featured independent artists, and watch your picks move with their real growth. Free to play, no cash value.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<style>
+  .qd-page { padding-top: 56px; padding-bottom: 96px; }
+</style>
+</head>
+<body>
+<div style="position: relative; overflow: hidden;">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+
+  <div class="nav">
+    <div class="wrap nav-inner">
+      <a href="/" class="brand"><span class="light">Quigley</span>&nbsp;<span class="accent">Discovery</span></a>
+      <div class="nav-links">
+        <a href="/#picks">Artists</a>
+        <a href="/q-dollars.html" aria-current="page">Q Dollars</a>
+        <a href="/#about">About</a>
+        <a href="/portfolio.html" id="nav-account" class="nav-account">Log in</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q Dollars: the game + the data that drives it -->
+  <div id="q-dollars" class="wrap qd-page">
+    <h1 class="heading" style="margin:0 0 8px 0;">Q Dollars</h1>
+    <div id="q-locked"></div>
+    <ul class="q-rules">
+      <li>Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund.</li>
+      <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
+      <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
+      <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
+      <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
+      <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
+    </ul>
+    <div class="play-grid q-home">
+      <div class="play" id="q-week"><p class="loading">Loading…</p></div>
+      <div class="play" id="q-board"><p class="loading">Loading…</p></div>
+    </div>
+
+    <div id="trends" class="trends-sub">
+      <div class="trends-head">
+        <h3 class="sub-heading">The data behind your Q dollars</h3>
+      </div>
+    <div class="trends-card">
+        <div class="trend-toggle" role="group" aria-label="Which stat to chart">
+          <button type="button" data-metric="youtube_views" aria-pressed="true">YouTube views</button>
+          <button type="button" data-metric="youtube_subs" aria-pressed="false">YouTube subscribers</button>
+          <button type="button" data-metric="instagram_views" aria-pressed="false">Instagram views</button>
+          <button type="button" data-metric="instagram_followers" aria-pressed="false">Instagram followers</button>
+        </div>
+        <div id="trends-chart" class="trends-chart"><canvas aria-label="Growth over time for this week's artists"></canvas><p class="trends-empty" hidden>No saved numbers for this yet.</p></div>
+        <p class="trends-hint">Click or tap an artist's name under the chart to hide or show their line.</p>
+        <p id="trends-note" class="trends-note"></p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/play.js"></script>
+<script src="/home-play.js" defer></script>
+<script src="/trends.js" defer></script>
+</body>
+</html>

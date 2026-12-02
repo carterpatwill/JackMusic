@@ -54,6 +54,10 @@ INTRO = [
 ]
 # Under the pull quote: replies tell Gmail this is mail people want.
 REPLY_PROMPT = "Hit reply and let me know."
+# Box at the bottom asking for replies.
+IDEAS_TITLE = "I want to hear your ideas."
+IDEAS_TEXT = ("Respond to this email with your feedback, your favorite artist, "
+              "or ideas to improve Quigley Discovery.")
 # Top of the email: readers who move it to Primary keep getting it there.
 PRIMARY_NOTE = ("Landed in Promotions? Drag this email to your Primary tab "
                 "so you don't miss next week's five.")
@@ -243,6 +247,15 @@ class Email:
           {self.button("/archive.html", "Previous weeks", CARD, "transparent", CARD)}
           <p style="font-family:{FONT};font-size:14px;line-height:1.6;color:{MUTED_LIGHT};margin:14px 0 0 0;">
             Know someone who'd love these artists? Forward this email.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <tr><td style="padding:18px 0 0 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{CARD};border:1px solid {LINE};border-radius:16px;">
+        <tr><td align="center" style="padding:26px 22px 24px 22px;">
+          <div style="font-family:{HEAVY};font-size:22px;line-height:1.3;color:{INK};">{esc(IDEAS_TITLE)}</div>
+          <p style="font-family:{FONT};font-size:15px;line-height:1.6;color:{INK};margin:10px 0 0 0;">{esc(IDEAS_TEXT)}</p>
         </td></tr>
       </table>
     </td></tr>

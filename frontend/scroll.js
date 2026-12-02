@@ -52,7 +52,7 @@
   }
 
   // --- Hero parallax + scroll cue ------------------------------------------
-  const heroImg = document.querySelector(".hero-bg img");
+  const heroImg = document.querySelector(".hero-bg");  // photo or cover wall
   const cue = document.querySelector(".scroll-cue");
   let ticking = false;
   function onScroll() {

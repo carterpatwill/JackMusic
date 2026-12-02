@@ -178,7 +178,7 @@ def api_artist(slug: str):
 
 
 @app.get("/api/covers")
-def api_covers(artist: Optional[str] = None):
+def api_covers(artist: Optional[str] = None, all: bool = False):
     """Album / single covers for the moving strips, from the Spotify data the
     scheduled refresh already saved (no API calls here). Homepage: up to 8
     newest releases per artist, this week's artists first, mixed so one
@@ -198,7 +198,9 @@ def api_covers(artist: Optional[str] = None):
         for a in db.week_artists(week):
             sid = db.get_spotify_id(a["slug"])
             saved = db.cache_get(f"spotify:artist:{sid}") if sid else None
-            albums = [x for x in ((saved or {}).get("albums") or []) if x.get("image")][:8]
+            albums = [x for x in ((saved or {}).get("albums") or []) if x.get("image")]
+            if not all:  # ?all=1: every release (the homepage's cover wall)
+                albums = albums[:8]
             if albums:
                 per_artist.append([{
                     "artist": a["name"], "profile_href": a["profile_href"] or "",

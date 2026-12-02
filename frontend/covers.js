@@ -29,12 +29,17 @@
 .covers.small .cover { width: 56px; border-radius: 8px; }
 .covers.small .cover:hover { transform: translateY(-3px) scale(1.18); box-shadow: 0 8px 18px rgba(20,20,20,0.25); }
 .covers.small .cover-cap { display: none; }
+.hero-wall { position: absolute; inset: -30px 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; overflow: hidden; opacity: 0; transition: opacity 1.2s ease; }
+.hero-wall.on { opacity: 1; }
+.hero-wall .covers-track { gap: 12px; }
+.hero-wall .cover { width: clamp(84px, 10vw, 148px); border-radius: 10px; filter: brightness(0.4) saturate(0.85); transition: filter 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease; }
+.hero-wall .cover:hover { filter: none; transform: scale(1.12); box-shadow: 0 16px 36px rgba(0,0,0,0.55); z-index: 2; }
 .covers-title { font-family: 'Archivo Black', sans-serif; font-size: 22px; margin: 0 0 12px 0; color: #2F5D3A; }
 @media (prefers-reduced-motion: reduce) {
   .covers-track { animation: none; }
   .covers-row { overflow-x: auto; }
 }`;
-  const roots = [...document.querySelectorAll("#covers, [data-covers]")];
+  const roots = [...document.querySelectorAll("#covers, [data-covers], [data-cover-wall]")];
   if (!roots.length) return;
   if (!document.getElementById("covers-css")) {
     const st = document.createElement("style");
@@ -65,7 +70,35 @@
     </div>`;
   }
 
+  // The homepage's cover wall behind "Quigley Discovery": every saved cover,
+  // dealt out across enough rows to fill the screen, rows drifting in
+  // alternating directions. Covers are dimmed; the one you hover lights up.
+  function wall(root) {
+    fetch("/api/covers?all=1")
+      .then((r) => (r.ok ? r.json() : { covers: [] }))
+      .then((d) => {
+        const all = d.covers || [];
+        if (all.length < 20) return;  // keep the photo until there's enough
+        const tileW = Math.min(148, Math.max(84, window.innerWidth * 0.10));
+        const rowsN = Math.max(3, Math.ceil((window.innerHeight + 60) / (tileW + 12)));
+        const rows = Array.from({ length: rowsN }, () => []);
+        all.forEach((c, i) => rows[i % rowsN].push(c));
+        root.innerHTML = rows.map((list, i) => {
+          let base = list.slice();
+          while (base.length < 16) base = base.concat(list);
+          const secs = base.length * (3 + (i % 3) * 0.6);  // slightly different speeds
+          const tiles = base.map(tile).join("");
+          return `<div class="covers-row${i % 2 ? " reverse" : ""}"><div class="covers-track" style="animation-duration:${secs}s">${tiles}${tiles}</div></div>`;
+        }).join("");
+        const hero = root.closest(".hero");
+        if (hero) hero.classList.add("has-wall");
+        requestAnimationFrame(() => root.classList.add("on"));
+      })
+      .catch(() => {});
+  }
+
   roots.forEach((root) => {
+    if (root.hasAttribute("data-cover-wall")) { wall(root); return; }
     const artist = root.dataset.artist;
     fetch(artist ? `/api/covers?artist=${encodeURIComponent(artist)}` : "/api/covers")
       .then((r) => (r.ok ? r.json() : { covers: [] }))

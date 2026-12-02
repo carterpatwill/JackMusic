@@ -437,3 +437,15 @@ a:hover { opacity: 0.8; }
 .q-locked-btn { display: inline-block; background: var(--ink); color: #FFFFFF; font-weight: 700; font-size: 15px; padding: 10px 18px; border-radius: 8px; }
 /* Moving album covers: styles live in covers.js (also used on profile pages). */
 
+
+/* Hero cover wall (covers.js): once it loads, the photo and its dark overlay
+   step aside, and clicks reach the covers through the see-through spacer
+   that sits in front of the fixed hero. */
+.hero.has-wall .hero-bg > img, .hero.has-wall .hero-bg > .overlay { opacity: 0; transition: opacity 1.2s ease; }
+.hero.has-wall .hero-bg { background: #0E0E0E; }
+.hero.has-wall .hero-inner, .hero.has-wall .scroll-cue { pointer-events: none; }
+.hero.has-wall h1, .hero.has-wall .invest-q { text-shadow: 0 4px 28px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,0.6); }
+.over { pointer-events: none; }
+.over-content { pointer-events: auto; }
+.hero.has-wall .hero-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 46% 34% at 50% 50%, rgba(8,8,8,0.82), rgba(8,8,8,0.35) 70%, rgba(8,8,8,0) 100%); }

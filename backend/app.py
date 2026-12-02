@@ -405,8 +405,17 @@ def api_portfolio(qd_session: Optional[str] = Cookie(default=None)):
 
 
 @app.get("/api/portfolio/history")
-def api_portfolio_history(qd_session: Optional[str] = Cookie(default=None)):
-    return play.portfolio_history(_require_user(qd_session))
+def api_portfolio_history(artist: Optional[str] = None,
+                          qd_session: Optional[str] = Cookie(default=None)):
+    """Your Q$ over time; ?artist=<slug> for just your pick in that artist."""
+    user = _require_user(qd_session)
+    artist_id = None
+    if artist:
+        a = db.get_artist(artist)
+        if not a:
+            raise HTTPException(status_code=404, detail="Unknown artist.")
+        artist_id = a["id"]
+    return play.portfolio_history(user, artist_id=artist_id)
 
 
 @app.get("/api/leaderboard")

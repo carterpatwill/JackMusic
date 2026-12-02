@@ -19,7 +19,7 @@
     const status = state.locked
       ? "Picks are locked. New artists and a fresh Q$10 drop Monday afternoon."
       : state.confirmed
-        ? `Your picks are confirmed. They start moving at the end of ${esc(lockDay(state))} (Pacific).`
+        ? `Your picks are confirmed and grow each day at midnight (Pacific). Worth ${money(state.value)} now.`
         : `Picks are open until the end of ${esc(lockDay(state))} (Pacific).`;
     const cta = !you
       ? `<a class="textlink" href="/portfolio.html">Sign up to make your picks →</a>`

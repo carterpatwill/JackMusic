@@ -155,18 +155,36 @@ def _metric_pct(points, lock):
     return (end[1] - start[1]) / start[1] * 100
 
 
-def growth(points, week_of, now=None):
-    """Blended growth for one artist's week.
-    points: [(captured_at, youtube_views, instagram_followers)] oldest first.
-    Returns (multiplier, status, detail). status: "open" (before the lock),
-    "tracking" (nothing to compare yet) or "live". detail holds the raw
-    youtube_pct / instagram_pct / growth_pct (before the boost)."""
-    now = now or datetime.now(timezone.utc)
+def daily_close(now=None):
+    """The most recent midnight, Pacific. Q$ values only move once a day, at
+    this "market close": a pick confirmed today shows its first change
+    tomorrow."""
+    now = (now or datetime.now(timezone.utc)).astimezone(PACIFIC)
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def start_for(user_id, week_of, confirms):
+    """When a user's picks for a week start growing: the moment they
+    confirmed them, or the Sunday lock if they never did.
+    confirms: {(user_id, week_of): confirmed_at iso}."""
     lock = lock_at(week_of)
+    c = confirms.get((user_id, week_of))
+    return min(_parse(c), lock) if c else lock
+
+
+def growth(points, start, close):
+    """Blended growth for one pick, from `start` (confirm or lock) to `close`
+    (the latest daily close). points: [(captured_at, youtube_views,
+    instagram_followers)] oldest first. Returns (multiplier, status, detail).
+    status: "open" (hasn't started), "tracking" (no change to compare yet)
+    or "live". detail holds the raw youtube_pct / instagram_pct /
+    growth_pct (before the boost)."""
     detail = {"youtube_pct": None, "instagram_pct": None, "growth_pct": None}
-    if now < lock:
+    if close < start:
         return 1.0, "open", detail
+    lock = start
     rows = [(_parse(t), yt, ig) for t, yt, ig in points]
+    rows = [r for r in rows if r[0] <= close]
     yt = _metric_pct([(t, v) for t, v, _ in rows if v], lock)
     ig = _metric_pct([(t, v) for t, _, v in rows if v], lock)
     found = [p for p in (yt, ig) if p is not None]
@@ -214,17 +232,21 @@ def week_state(user=None, week_of=None, now=None):
     ids = [a["id"] for a in artists]
     series = db.view_snapshots(ids)
     stakes = [i for i in db.all_investments() if i["week_of"] == week_of]
+    confirms = db.all_confirmations(user["id"]) if user else {}
+    start = start_for(user["id"], week_of, confirms) if user else lock_at(week_of)
+    close = daily_close(now)
 
     mine = {i["artist_id"]: i["amount"] for i in stakes if user and i["user_id"] == user["id"]}
     out = []
     for a in artists:
-        mult, status, detail = growth(series[a["id"]], week_of, now)
+        mult, status, detail = growth(series[a["id"]], start, close)
         crowd = [i["amount"] for i in stakes if i["artist_id"] == a["id"]]
         stake = mine.get(a["id"], 0)
         out.append({
             "slug": a["slug"],
             "name": a["name"],
             "invest_href": a["invest_href"] or "",
+            "profile_href": a["profile_href"] or "",
             "crowd_total": sum(crowd),
             "crowd_fans": len(crowd),
             "growth_pct": _r(detail["growth_pct"]),
@@ -245,7 +267,11 @@ def week_state(user=None, week_of=None, now=None):
         "locked": is_locked(week_of, now),
         "lock_at": lock_at(week_of).isoformat(),
         # The user locked their own picks early with "Confirm my picks".
-        "confirmed": bool(user and db.confirmed_at(user["id"], week_of)),
+        "confirmed": bool(user and confirms.get((user["id"], week_of))),
+        # When this user's picks start growing (confirm or lock), and the
+        # first daily close after that, when the first change shows.
+        "starts_at": start.isoformat(),
+        "first_change_at": (daily_close(start) + timedelta(days=1)).isoformat(),
         "spent": spent,
         "left": WEEKLY_BUDGET - spent,
         "value": _money(sum(a["value"] for a in out)),
@@ -262,14 +288,18 @@ def public_user(user):
 
 
 def _valued(rows, now=None):
-    """Attach value to each stake row (artist growth over its own week)."""
+    """Attach value to each stake row: the artist's growth from when that
+    user's picks started (confirm or lock) to the latest daily close."""
     ids = sorted({r["artist_id"] for r in rows})
     series = db.view_snapshots(ids)
+    confirms = db.all_confirmations()
+    close = daily_close(now)
     cache = {}
     for r in rows:
-        key = (r["artist_id"], r["week_of"])
+        start = start_for(r["user_id"], r["week_of"], confirms)
+        key = (r["artist_id"], start)
         if key not in cache:
-            cache[key] = growth(series[r["artist_id"]], r["week_of"], now)[:2]
+            cache[key] = growth(series[r["artist_id"]], start, close)[:2]
         r["value"] = r["amount"] * cache[key][0]
     return rows
 
@@ -300,35 +330,43 @@ def portfolio(user, now=None):
             "gain": _money(value - put_in), "user": public_user(user)}
 
 
-def portfolio_history(user, now=None):
+def portfolio_history(user, now=None, artist_id=None):
     """The user's total Q$ value over time, one point a day from their first
     lock to now (for the portfolio growth chart). put_in steps up as each
-    week's picks lock; value = what those picks are worth at that time."""
+    week's picks lock; value = what those picks are worth at that time.
+    With artist_id: just that one pick ("your pick since you invested")."""
     now = now or datetime.now(timezone.utc)
     rows = db.all_investments(user["id"])
+    if artist_id is not None:
+        rows = [r for r in rows if r["artist_id"] == artist_id]
     if not rows:
-        return {"points": [], "first_lock": None}
-    locks = {w: lock_at(w) for w in {r["week_of"] for r in rows}}
-    first = min(locks.values())
+        return {"points": [], "first_start": None, "first_change_at": None}
+    confirms = db.all_confirmations(user["id"])
+    starts = {r["week_of"]: start_for(user["id"], r["week_of"], confirms) for r in rows}
+    first = min(starts.values())
+    first_change = daily_close(first) + timedelta(days=1)
+    meta = {"first_start": first.isoformat(), "first_change_at": first_change.isoformat()}
     if now < first:
-        return {"points": [], "first_lock": first.isoformat()}
+        return {"points": [], **meta}
     series = db.view_snapshots(sorted({r["artist_id"] for r in rows}))
-    parsed = {a: [(_parse(t), yt, ig) for t, yt, ig in pts] for a, pts in series.items()}
-    points, t = [], first
-    while True:
-        t = min(t, now)
+
+    def point(t):
         put_in, value = 0, 0.0
         for r in rows:
-            if locks[r["week_of"]] > t:
+            start = starts[r["week_of"]]
+            if start > t:
                 continue
-            upto = [(p[0].isoformat(), p[1], p[2]) for p in parsed[r["artist_id"]] if p[0] <= t]
             put_in += r["amount"]
-            value += r["amount"] * growth(upto, r["week_of"], t)[0]
-        points.append({"at": t.isoformat(), "put_in": put_in, "value": _money(value)})
-        if t >= now:
-            break
-        t += timedelta(days=1)
-    return {"points": points, "first_lock": first.isoformat()}
+            value += r["amount"] * growth(series[r["artist_id"]], start, t)[0]
+        return {"at": t.isoformat(), "put_in": put_in, "value": _money(value)}
+
+    # The day you started (your Q$ as put in), then one point per daily close.
+    points = [point(first)]
+    t, last = first_change, daily_close(now)
+    while t <= last:
+        points.append(point(t))
+        t = daily_close(t + timedelta(days=1, hours=2))  # next midnight (DST-safe)
+    return {"points": points, **meta}
 
 
 def leaderboard(limit=10, now=None):

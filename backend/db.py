@@ -612,6 +612,19 @@ def confirmed_at(user_id, week_of):
     return row["confirmed_at"] if row else None
 
 
+def all_confirmations(user_id=None):
+    """{(user_id, week_of): confirmed_at} for everyone (or one user)."""
+    sql = "SELECT user_id, week_of, confirmed_at FROM confirmations"
+    params = ()
+    if user_id is not None:
+        sql += " WHERE user_id = ?"
+        params = (user_id,)
+    conn = connect()
+    rows = conn.execute(sql, params).fetchall()
+    conn.close()
+    return {(r["user_id"], r["week_of"]): r["confirmed_at"] for r in rows}
+
+
 def confirm_week(user_id, week_of):
     conn = connect()
     conn.execute(

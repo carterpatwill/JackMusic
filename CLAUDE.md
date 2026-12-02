@@ -99,8 +99,9 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   Sends nothing. Intro text is `INTRO` in email_draft.py.
 - `backend/play.py` + `frontend/play.js` + `frontend/portfolio.html` — accounts
   and the play-money game, called "Q dollars" (shown as Q$) on the site (never "play money"; no cash value): $10/week, $1 to $5 per artist,
-  "index fund" = $2 each, picks lock at the end of Sunday Pacific (new week
-  goes up Monday afternoon), then stakes move indefinitely with 10x the
+  "index fund" = $2 each, picks start growing when the user confirms them (or at the
+  Sunday Pacific lock if they never do), valued once a day at midnight
+  Pacific (`daily_close`), then move indefinitely with 10x the
   average % growth of YouTube views and Instagram followers (50/50), floored
   at 0, from saved snapshots (no API calls). refresh.py keeps snapshotting
   past weeks' artists once a day so old picks keep moving.

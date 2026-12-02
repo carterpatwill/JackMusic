@@ -40,6 +40,7 @@
       <li>Every week you get Q$10 in Q Dollars to invest across that week's five artists, up to Q$5 each, or put Q$2 in all five with the index fund.</li>
       <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
       <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
+      <li>Confirm your picks early and they start growing the next day, when the market opens at midnight (Pacific).</li>
       <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below Q$0.</li>
       <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
     </ul>
@@ -134,12 +135,16 @@
     if (!state.locked && state.confirmed) {
       const rows = a.map((x) => `<tr><td><a href="${esc(x.invest_href || "#")}">${esc(x.name)}</a></td>
         <td class="num">${x.stake ? `${money(x.stake)} · ${esc(QDPlay.LEVELS[x.stake])}` : "<span class='pf-small'>Q$0</span>"}</td>
-        <td class="num pf-small">${x.crowd_total ? `${money(x.crowd_total)} from ${x.crowd_fans}` : "none yet"}</td></tr>`).join("");
+        <td class="num ${x.stake ? cls(x.value - x.stake) : ""}">${x.stake ? money(x.value) : "<span class='pf-small'>n/a</span>"}</td>
+        <td class="num pf-small">${x.change_pct != null ? esc(pct(x.change_pct)) : "waiting"}</td></tr>`).join("");
+      const started = a.some((x) => x.change_pct != null);
       body = `
         <h3>This week · picks confirmed</h3>
         ${QDPlay.qTotals(state)}
-        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
-        <p>Your picks are locked in. They start moving at the end of ${esc(lockDay(state))} (Pacific).</p>`;
+        <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Worth now</th><th class="num">Boosted ${state.boost}x</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>${started
+          ? "Your picks are locked in and moving with each artist's YouTube views and Instagram followers. New values come in each day at midnight (Pacific)."
+          : `Your picks are locked in. The first change shows ${esc(QDPlay.firstChangeDay(state))}, when the market opens at midnight (Pacific).`}</p>`;
     } else if (!state.locked) {
       const rows = a.map((x) => {
         const room = x.stake + state.left;
@@ -152,7 +157,7 @@
       body = `
         <h3>This week</h3>
         ${QDPlay.qTotals(state)}
-        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Your picks still count at the Sunday lock, or confirm now to lock them in.</p>` : ""}
+        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing tomorrow when the market opens. Unconfirmed picks still count at the Sunday lock.</p>` : ""}
         <table><thead><tr><th>Artist</th><th class="num">Your pick</th><th class="num">Everyone</th></tr></thead><tbody>${rows}</tbody></table>
         <p>Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
         <div class="links">
@@ -260,9 +265,11 @@
     try { h = await api("/api/portfolio/history"); } catch (e) { el.remove(); return; }
     const head = `<p class="play-label">Your Q$ growth</p>`;
     if (h.points.length < 2) {
-      const when = state.spent
-        ? `It starts when your picks lock at the end of ${esc(lockDay(state))} (Pacific), and fills in as new stats come in.`
-        : "Make your first picks and it starts when they lock at the end of the week.";
+      const when = h.first_start && state.confirmed
+        ? `Your first change shows ${esc(QDPlay.firstChangeDay({ first_change_at: h.first_change_at }))}, when the market opens at midnight (Pacific), then a new point each day.`
+        : state.spent
+          ? `It starts the day after you confirm your picks (or after they lock at the end of ${esc(lockDay(state))}), with a new point each day at midnight (Pacific).`
+          : "Make and confirm your picks, and it starts the next day with a new point each day.";
       el.innerHTML = `${head}<p>Your growth chart will show what your Q dollars are worth over time. ${when}</p>`;
       return;
     }

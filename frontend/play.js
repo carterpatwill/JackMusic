@@ -39,6 +39,12 @@
     return (p > 0 ? "+" : "") + p.toFixed(p !== 0 && Math.abs(p) < 1 ? 2 : 1) + "%";
   }
 
+  // "Wednesday, Dec 2": when confirmed picks show their first change
+  // (the next midnight, Pacific, after they were confirmed).
+  function firstChangeDay(state) {
+    return new Date(state.first_change_at).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
+  }
+
   // "Sunday, Dec 6": the last day picks can change.
   function lockDay(state) {
     const d = new Date(new Date(state.lock_at).getTime() - 60000);
@@ -51,7 +57,7 @@
     if (a.youtube_pct != null) parts.push(`YouTube views ${pct(a.youtube_pct)}`);
     if (a.instagram_pct != null) parts.push(`Instagram followers ${pct(a.instagram_pct)}`);
     const avg = parts.length > 1 ? `Average ${pct(a.growth_pct)}, boosted` : "Boosted";
-    return `${parts.join(", ")} since the lock. ${avg} ${state.boost}x = ${pct(a.change_pct)}.`;
+    return `${parts.join(", ")} since your picks started. ${avg} ${state.boost}x = ${pct(a.change_pct)}.`;
   }
 
   function crowdLine(a, locked) {
@@ -76,14 +82,14 @@
   // Lock in this week's picks early. Asks first; returns the new state or null.
   async function confirmPicks(state) {
     const left = state.left ? ` You still have ${money(state.left)} left, and unspent Q dollars don't carry over.` : "";
-    const ok = confirm(`Confirm your picks for this week? You won't be able to change them after this.${left}`);
+    const ok = confirm(`Confirm your picks for this week? You won't be able to change them after this. They start growing tomorrow, when the market opens at midnight (Pacific).${left}`);
     if (!ok) return null;
     return api("/api/play/confirm", { method: "POST" });
   }
 
   // "Q Dollars invested Q$7   Q Dollars left to invest Q$3" (or worth now, once locked).
   function qTotals(state) {
-    const second = state.locked
+    const second = state.locked || state.confirmed
       ? `<span>Worth now <b>${money(state.value)}</b></span>`
       : `<span>Q Dollars left to invest <b>${money(state.left)}</b></span>`;
     return `<div class="q-totals"><span>Q Dollars invested <b>${money(state.spent)}</b></span>${second}</div>`;
@@ -108,14 +114,17 @@
       const a = state.artists.find((x) => x.slug === slug);
       if (!a) { el.remove(); return; }
       const here = encodeURIComponent(location.pathname + location.search);
-      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Picks lock at the end of ${lockDay(state)} (Pacific), before the new release Monday afternoon. After that, each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
+      const rules = `Q$${state.budget} a week to spread across this week's five artists, up to Q$${state.max_per_artist} each. Each level below matches a real way to back them, from Q$1 (add their music) to Q$5 (get a ticket). Confirm your picks and they start growing the next day, when the market opens at midnight (Pacific); unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
       let body;
       if (!state.user) {
         body = `
           <h3>Back ${esc(a.name)} with Q dollars</h3>
           <p>${esc(rules)}</p>
           <p>${esc(crowdLine(a))}</p>
-          <div class="links"><a class="textlink" href="/portfolio.html?next=${here}">Log in or sign up to play →</a></div>`;
+          <div class="links">
+            <a class="textlink" href="/portfolio.html?next=${here}">Log in or sign up to play →</a>
+            ${numbersLink(a)}
+          </div>`;
       } else if (state.locked) {
         const mine = a.stake
           ? `You put ${money(a.stake)} into ${esc(a.name)}. It's worth ${money(a.value)} now` +
@@ -124,19 +133,24 @@
         body = `
           <h3>This week's picks are locked</h3>
           <p>${mine}</p>
+          ${a.stake ? `<div data-pick-trend></div>` : ""}
           <p>${esc(crowdLine(a, true))} New artists and a fresh Q$${state.budget} drop Monday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else if (state.confirmed) {
         body = `
           <h3>Your picks are confirmed</h3>
-          <p>${a.stake ? `You put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).` : `You didn't put Q dollars into ${esc(a.name)} this week.`}
-          Your picks this week: ${esc(picksLine(state))}. They start moving at the end of ${esc(lockDay(state))} (Pacific).</p>
+          ${qTotals(state)}
+          <p>${a.stake ? `You put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level)` +
+            (a.growth_pct != null ? `. It's worth ${money(a.value)} now. ${esc(growthLine(a, state))}` : `. Its first change shows ${esc(firstChangeDay(state))}, when the market opens.`)
+            : `You didn't put Q dollars into ${esc(a.name)} this week.`}
+          Your picks this week: ${esc(picksLine(state))}.</p>
+          ${a.stake ? `<div data-pick-trend></div>` : ""}
           <p>${esc(crowdLine(a))}</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else {
         const now = a.stake
           ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).`
-          : `Pick a level below to back ${esc(a.name)}.`;
+          : `Listen first, then pick a level below to back ${esc(a.name)}.`;
         body = `
           <h3>Back ${esc(a.name)} with Q dollars</h3>
           <p>${esc(rules)}</p>
@@ -146,6 +160,7 @@
             ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
             <button type="button" class="textlink" id="play-index">Index fund: Q$${state.index_fund_each} in all five</button>
             ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
+            ${numbersLink(a)}
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
           </div>`;
       }
@@ -188,9 +203,61 @@
       if (idx) idx.addEventListener("click", () => run(() => indexFund(state), `Index fund set: Q$${state.index_fund_each} in each artist.`));
       const conf = el.querySelector("#play-confirm");
       if (conf) conf.addEventListener("click", () => run(() => confirmPicks(state), "Picks confirmed and locked for this week."));
+      const trend = el.querySelector("[data-pick-trend]");
+      if (trend) drawPickTrend(trend, slug, a.name);
     };
     draw();
   }
 
-  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, renderInvestBlock, LEVELS };
+  // "See their numbers →": the artist's stats, one click away, for anyone
+  // who wants data before picking. The page itself leads with the music.
+  function numbersLink(a) {
+    if (!a.profile_href) return "";
+    return `<a class="textlink muted" href="${esc(a.profile_href)}#the-numbers">See their numbers →</a>`;
+  }
+
+  function loadChart() {
+    return new Promise((resolve, reject) => {
+      if (window.Chart) return resolve(window.Chart);
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js";
+      s.onload = () => resolve(window.Chart);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  // "Your pick since you invested": this one pick's Q$ value, a point a day
+  // from when it started (confirm or Sunday lock).
+  async function drawPickTrend(el, slug, name) {
+    let h;
+    try { h = await api(`/api/portfolio/history?artist=${encodeURIComponent(slug)}`); } catch (e) { return; }
+    const head = `<p class="play-label" style="margin-top:8px;">Your pick since you invested</p>`;
+    if (!h.points || h.points.length < 2) {
+      const when = h.first_change_at ? firstChangeDay({ first_change_at: h.first_change_at }) : "tomorrow";
+      el.innerHTML = `${head}<p class="pf-small">Your ${esc(name)} line starts here. The first point shows ${esc(when)}, when the market opens at midnight (Pacific), then one each day.</p>`;
+      return;
+    }
+    el.innerHTML = `${head}<div style="position:relative; height:180px;"><canvas aria-label="Your Q dollars in ${esc(name)} since you invested"></canvas></div>`;
+    let Chart;
+    try { Chart = await loadChart(); } catch (e) { return; }
+    const labels = h.points.map((p) => new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" }));
+    new Chart(el.querySelector("canvas"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Worth", data: h.points.map((p) => p.value), borderColor: "#267D1D", backgroundColor: "#267D1D", tension: 0.25, pointRadius: 2 },
+          { label: "Put in", data: h.points.map((p) => p.put_in), borderColor: "#9A9A9A", borderDash: [5, 4], pointRadius: 0 },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${money(c.parsed.y)}` } } },
+        scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false } } },
+      },
+    });
+  }
+
+  window.QDPlay = { api, esc, money, signedMoney, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, firstChangeDay, renderInvestBlock, LEVELS };
 })();

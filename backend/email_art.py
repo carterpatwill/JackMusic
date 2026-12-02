@@ -180,6 +180,6 @@ def banner(label, issue, out_path, w=1200, h=760):
     d.text((44, h - 205), "Quigley", font=title, fill=CREAM, anchor="ls")
     d.text((44, h - 100), "Discovery", font=title, fill=CREAM, anchor="ls")
     tag = ImageFont.truetype(_font_file("'Sorean'"), 38)
-    d.text((50, h - 42), "Today's independents, tomorrow's superstars.", font=tag, fill=(215, 215, 215), anchor="ls")
+    d.text((50, h - 42), "Home Base for Independent Superstars", font=tag, fill=(215, 215, 215), anchor="ls")
     img.save(out_path, "JPEG", quality=84, optimize=True, progressive=True)
     return w // 2, h // 2

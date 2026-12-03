@@ -80,6 +80,17 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   week's artists** (else they get their top 5 by views). Profiles show the
   hand-picked reel (app.js `REELS`) top right, with a flat Spotify player
   under the text; profile-hero.js can play that reel behind the top section.
+- `frontend/bg-video.js` — an artist's YouTube music video behind any
+  section marked `data-bg-video` (homepage About + signup, Q Dollars, portfolio
+  and archive tops) and behind each profile's top (profile-hero.js, which falls
+  back to the silent Instagram reel when an artist has no video): a still
+  thumbnail that plays only while hovered (tap on phones), with sound once the
+  visitor has clicked anything on the page ("Click for sound" until then),
+  credited bottom right. Other pages: a different artist per section, shuffled
+  per visit (`data-bg-video="<slug>"` pins one). Videos: seed.py `BG_VIDEOS`
+  (hand-picked ids, first one on the profile), else the artist's most-viewed
+  uploads titled as a music video from the last 18 months.
+  `GET /api/bg-videos[?artist=<slug>]`, saved data only.
 - `frontend/bill.js` — the Q dollar bill: a simple black-and-white,
   hand-drawn-looking play bill per artist each week (name in their font, big
   Q, "In Independents We Trust", Q$1 corner) in a spinning stack you can flip

@@ -1,8 +1,9 @@
-// The artist's reel playing silently behind their profile's top section
-// (tag, name, bio, links). Video link from the saved Instagram profile
-// (/api/artist/<slug>/hero-reel; no API calls). If there's no video saved
-// for the artist, or it doesn't load (Instagram's links expire), the top
-// section keeps its normal look.
+// A video behind the profile's top section (tag, name, bio, links). First
+// choice: the artist's YouTube music video (seed.py BG_VIDEOS, else a recent
+// one), shown by bg-video.js as a still photo that plays, with sound, on
+// hover. Without one: their Instagram reel playing silently, from the saved
+// Instagram profile (/api/artist/<slug>/hero-reel). No API calls either way.
+// If neither loads, the top section keeps its normal look.
 (function () {
   const hero = document.querySelector("[data-hero]");
   if (!hero) return;
@@ -20,6 +21,22 @@
 @media (max-width: 640px) { [data-hero].has-video { padding: 22px 18px; margin-left: -12px; margin-right: -12px; border-radius: 18px; } }
 @media (prefers-reduced-motion: reduce) { [data-hero] .hero-video { display: none; } }`;
 
+  const slug = hero.dataset.slug;
+  fetch(`/api/bg-videos?artist=${encodeURIComponent(slug)}`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((d) => {
+      const a = (d.artists || [])[0];
+      if (a && a.videos.length && window.QDBgVideo) {
+        const st = document.createElement("style");
+        st.textContent = CSS;
+        document.head.appendChild(st);
+        hero.classList.add("has-video");
+        QDBgVideo.mount(hero, { name: a.name, id: a.videos[0].id, title: a.videos[0].title });
+      } else instagram();
+    })
+    .catch(instagram);
+
+  function instagram() {
   const code = (hero.dataset.reelSrc || "").match(/\/(?:p|reel)\/([^/]+)/);
   fetch(`/api/artist/${encodeURIComponent(hero.dataset.slug)}/hero-reel${code ? `?code=${encodeURIComponent(code[1])}` : ""}`)
     .then((r) => (r.ok ? r.json() : {}))
@@ -54,4 +71,5 @@
       v.play().catch(() => {});
     })
     .catch(() => {});
+  }
 })();

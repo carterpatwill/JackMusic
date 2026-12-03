@@ -145,6 +145,18 @@ SONG_PICKS = {
     "heartbleeder": {"add": ["piss off"]},
 }
 
+# YouTube music videos behind the profile top and other pages' sections
+# (bg-video.js), by video id (youtube.com/watch?v=<id>). The first plays on
+# the artist's profile; other pages pick from all of them. An artist missing
+# here gets their most-viewed uploads titled as a music video from the last
+# 18 months (older ones are left out). Keep earlier weeks' entries.
+BG_VIDEOS = {
+    "kid-apollo": ["mJQ9tx_WJA4", "P09joY1-Zb8"],   # i let the sun back in, river
+    "heartbleeder": ["syJbCNgYo_E"],                 # piss off (feat. N4T)
+    "kadockartel": ["VQWRP6Prse0"],                  # Kiss N Tell
+    "scotty-apex": ["kKzkEpIrgyA"],                  # ESCAPE THE FATE PT. 2
+}
+
 # Each artist's Apple Music artist id (music.apple.com/us/artist/<name>/<id>),
 # so the record player gets their full catalog. Checked by matching their Apple
 # releases to their Spotify ones (several share a name with other acts). Keep

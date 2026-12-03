@@ -70,6 +70,10 @@
   // A sound from the page itself started: stop the embedded players.
   function pageSoundStarted() {
     players().forEach(stopFrame);
+    // Let go of an iframe still holding focus from an earlier click, so it
+    // isn't taken as starting again; clicking into it later still counts.
+    const el = document.activeElement;
+    if (el && el.tagName === "IFRAME") el.blur();
     last = null;
   }
   document.addEventListener("play", (e) => { if (!e.target.muted) pageSoundStarted(); }, true);

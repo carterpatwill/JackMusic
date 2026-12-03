@@ -241,6 +241,47 @@ def api_hero_reel(slug: str, code: Optional[str] = None):
     return {"video": pick["video"], "thumb": pick.get("thumb"), "url": pick.get("url"), "username": user}
 
 
+def _bg_videos(artist):
+    """[{id, title}] for one artist: seed.BG_VIDEOS if hand-picked, else their
+    most-viewed uploads titled as a music video from the last 18 months."""
+    import re
+    from datetime import datetime, timedelta, timezone
+
+    from . import seed
+
+    ch = artist.get("youtube_channel_id")
+    saved = [v for v in ((db.cache_get(f"youtube:videos:{ch}") if ch else None) or []) if v.get("id")]
+    title = {v["id"]: v.get("title") or "" for v in saved}
+    picked = getattr(seed, "BG_VIDEOS", {}).get(artist["slug"])
+    if picked:
+        return [{"id": i, "title": title.get(i, "")} for i in picked]
+    is_mv = re.compile(r"official (music )?video|music video", re.I)
+    since = (datetime.now(timezone.utc) - timedelta(days=548)).strftime("%Y-%m-%d")
+    vids = [v for v in saved if is_mv.search(v.get("title") or "") and "#" not in (v.get("title") or "") and (v.get("published") or "") >= since]
+    vids.sort(key=lambda v: -(v.get("views") or 0))
+    return [{"id": v["id"], "title": v.get("title") or ""} for v in vids[:3]]
+
+
+@app.get("/api/bg-videos")
+def api_bg_videos(artist: Optional[str] = None):
+    """Music videos to show behind sections (bg-video.js): this week's
+    artists, or ?artist=<slug> for one artist's profile. Saved YouTube data
+    only (no API calls)."""
+    if artist:
+        a = db.get_artist(artist)
+        if not a:
+            raise HTTPException(status_code=404, detail="Unknown artist.")
+        rows = [a]
+    else:
+        rows = [db.get_artist(a["slug"]) or a for a in db.get_artists_for_week()]
+    out = []
+    for a in rows:
+        vids = _bg_videos(a)
+        if vids:
+            out.append({"slug": a["slug"], "name": a["name"], "videos": vids})
+    return {"artists": out}
+
+
 @app.get("/api/artist/{slug}/tracks")
 def api_tracks(slug: str):
     """Songs for the profile record player: up to 10 with album art and a

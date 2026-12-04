@@ -4,8 +4,11 @@
 // Instagram data; no API calls).
 //
 // Embedded Instagram players swallow scrolling, so each reel has a
-// see-through cover: scroll over it to move through the phone like a feed,
-// tap it to play that reel. Only the current reel and the next one load a
+// see-through cover: scroll over it to move through the phone like a feed.
+// Reels play from the saved video file when there is one: the reel on
+// screen plays on its own (muted) and one click turns the sound on. Without
+// one (or once the link expires), tapping the cover hands taps to
+// Instagram's player. Only the current reel and the next one load a
 // player (on phones, only the current one), so a page with several phones
 // stays light.
 //
@@ -23,6 +26,9 @@
 .qp-screen::-webkit-scrollbar { display: none; }
 .qp-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; background: #FFFFFF; }
 .qp-slide iframe { width: 100%; height: 100%; border: 0; display: block; }
+.qp-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000000; }
+.qp-sound { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.qp-slide:not(.muted) .qp-sound { display: none; }
 .qp-cover { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; border: 0; padding: 0; }
 .qp-slide.playing .qp-cover { display: none; }
 .qp-rank { position: absolute; top: 70px; left: 10px; z-index: 2; pointer-events: none; font-family: 'Archivo Black', sans-serif; font-size: 14px; color: #FFFFFF; background: rgba(17,17,17,0.8); padding: 4px 10px; border-radius: 999px; }
@@ -55,6 +61,8 @@
   function stop(slide) {
     if (!slide) return;
     slide.classList.remove("playing");
+    const v = slide.querySelector("video");
+    if (v) { v.muted = true; slide.classList.add("muted"); }
     const f = slide.querySelector("iframe");
     if (f) f.src = f.src;  // reload = stop
     if (nowPlaying === slide) nowPlaying = null;
@@ -89,8 +97,9 @@
           <div class="qp-screen" tabindex="0" aria-label="${intro ? "About this artist, then their" : "Top"} ${reels.length} reels, scroll for the next">
             ${intro ? `<div class="qp-slide qp-intro" data-i="0">${intro}${reels.length ? `<button type="button" class="qp-next">Reels ↓</button>` : ""}</div>` : ""}
             ${reels.map((r, k) => `
-              <div class="qp-slide" data-i="${k + off}" data-src="${esc(r.embed)}">
+              <div class="qp-slide${r.video ? " muted" : ""}" data-i="${k + off}" data-src="${esc(r.embed)}"${r.video ? ` data-video="${esc(r.video)}" data-poster="${esc(r.thumb || "")}"` : ""}>
                 <span class="qp-rank">#${r.rank}</span>
+                ${r.video ? `<span class="qp-sound">🔊 Tap for sound</span>` : ""}
                 <button class="qp-cover" type="button" aria-label="Play reel #${r.rank}"></button>
               </div>`).join("")}
           </div>
@@ -107,9 +116,28 @@
     const [up, down] = el.querySelectorAll(".qp-bar button");
     let current = -1;
 
-    function load(i) {  // create the Instagram player only when needed
+    function load(i) {  // create the player only when needed
       const s = slides[i];
-      if (!s || !s.dataset.src || s.querySelector("iframe")) return;
+      if (!s) return;
+      if (s.dataset.video) {
+        if (s.querySelector("video")) return;
+        const v = document.createElement("video");
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+        v.setAttribute("playsinline", "");
+        if (s.dataset.poster) v.poster = s.dataset.poster;
+        v.src = s.dataset.video;
+        v.addEventListener("error", () => {  // expired link: Instagram's player
+          v.remove();
+          delete s.dataset.video;
+          s.classList.remove("muted");
+          const c = s.querySelector(".qp-sound");
+          if (c) c.remove();
+          load(i);
+        });
+        s.insertBefore(v, s.firstChild);
+        return;
+      }
+      if (!s.dataset.src || s.querySelector("iframe")) return;
       const f = document.createElement("iframe");
       f.src = s.dataset.src;
       f.title = `Reel #${i + 1}`;
@@ -133,6 +161,12 @@
       // get the next one ready.
       load(i); if (!SMALL) load(i + 1);
       if (nowPlaying && slides.includes(nowPlaying) && nowPlaying !== slides[i]) stop(nowPlaying);
+      // The reel on screen plays (muted until clicked); the rest pause.
+      slides.forEach((s, k) => {
+        const v = s.querySelector("video");
+        if (!v) return;
+        if (k === i && onScreen) v.play().catch(() => {}); else v.pause();
+      });
       const r = reels[i - off];
       now.innerHTML = r ? `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`
         : `Top ${reels.length} reels<small>scroll down</small>`;
@@ -148,8 +182,31 @@
     el.querySelectorAll(".qp-cover").forEach((b) => b.addEventListener("click", () => {
       const s = b.closest(".qp-slide");
       mark(Number(s.dataset.i));
+      const v = s.querySelector("video");
+      if (v) {
+        // One click: sound on. Click again to pause / resume.
+        if (v.muted) {
+          if (nowPlaying && nowPlaying !== s) stop(nowPlaying);
+          v.muted = false;
+          s.classList.remove("muted");
+          nowPlaying = s;
+          v.play().catch(() => {});
+          window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "phone" } }));
+        } else if (v.paused) v.play().catch(() => {});
+        else v.pause();
+        return;
+      }
       start(s);
     }));
+    // Only play while the phone is on screen.
+    let onScreen = false;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => es.forEach((e) => {
+        onScreen = e.isIntersecting;
+        const v = slides[current] && slides[current].querySelector("video");
+        if (v) { if (onScreen) v.play().catch(() => {}); else { v.pause(); if (slides[current] === nowPlaying) stop(nowPlaying); } }
+      }), { threshold: 0.5 }).observe(el);
+    } else onScreen = true;
     [up, down].forEach((b) => b.addEventListener("click", () => go(current + Number(b.dataset.step))));
     const next = el.querySelector(".qp-next");
     if (next) next.addEventListener("click", () => go(1));
@@ -159,6 +216,9 @@
     });
     mark(0);
   }
+
+  // Another sound on the page stops the phone's.
+  window.addEventListener("qd:sound-start", (e) => { if (!e.detail || e.detail.from !== "phone") stop(nowPlaying); });
 
   function mount(el, slug, opts) {
     css();

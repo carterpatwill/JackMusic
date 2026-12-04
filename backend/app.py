@@ -212,7 +212,10 @@ def api_top_reels(slug: str):
         url = p["url"] if p["url"].endswith("/") else p["url"] + "/"
         out.append({"rank": i, "url": url, "embed": url + "embed",
                     "views": p.get("views") or 0, "caption": p.get("caption") or "",
-                    "posted": (p.get("timestamp") or "")[:10]})
+                    "posted": (p.get("timestamp") or "")[:10],
+                    # The saved video file (plays with one tap, can autoplay);
+                    # Instagram's links expire, so pages fall back to the embed.
+                    "video": p.get("video"), "thumb": p.get("thumb")})
     return {"username": user, "reels": out}
 
 

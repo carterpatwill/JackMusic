@@ -146,6 +146,20 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 - `frontend/app.js` — renders featured card + grid ("Week of November 30th")
   and signup. The old "Refresh stats" button is gone; `POST /api/refresh`
   still exists for admin use (localhost or `X-Admin-Token`).
+- Reels play from the saved video file (`top-reels` / `hero-reel` return
+  `video` + `thumb`) in the phone cards, the phone feed and the phone profile
+  tile: muted autoplay while on screen, one tap for sound. Instagram's
+  embed (two taps: one to wake it, one to play) is only the fallback when a
+  saved link has expired.
+- `frontend/feed.js` — phones only (< 700px wide): the homepage artists as a
+  full-screen feed instead of the phone cards. One artist per screen (photo
+  edge to edge, name, numbers, Full profile; app.js `feedIntro`), swipe up for
+  the next artist, sideways into their top 5 reels (loaded only on screen,
+  stopped when you move off).
+- `frontend/profile-phone.js` — profiles on phones: the Instagram reel leaves
+  the dark top section (which then ends at the record player) and becomes a
+  4th tile in the photo grid (2 x 2); tapping opens it full screen. New
+  profile pages need this script.
 - `frontend/touch.css` — phone/tablet-only rules (`hover: none` + coarse
   pointer), on every page: ~44px tap room for links and buttons (link rows on
   profiles are `.qd-links`), no rail arrows. The computer look is untouched.

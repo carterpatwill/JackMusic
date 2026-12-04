@@ -552,3 +552,6 @@ a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
 .qp-intro .card-stat small { font-size: 11px; }
 .qp-intro .see-data { flex-basis: 100%; font-size: 13px; }
 .qp-intro .profile-btn { align-self: flex-start; font-size: 14px; }
+
+/* Phones: the full-screen artist feed (feed.js) replaces the phone cards. */
+body.feed-on #featured, body.feed-on .rail-head, body.feed-on #artist-grid { display: none; }

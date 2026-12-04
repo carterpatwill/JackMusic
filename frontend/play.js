@@ -193,7 +193,7 @@
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
           </div>`;
       }
-      el.innerHTML = `<p class="play-label"><span>Q Dollars</span><span class="play-note">No purchase necessary</span></p>${body}<p class="play-msg" id="play-msg"></p>`;
+      el.innerHTML = `<p class="play-label"><span>Q Dollars</span><span class="play-note">Free game · not real money</span></p>${body}<p class="play-msg" id="play-msg"></p>`;
 
       // The five cards: highlight the current level, offer the others.
       const room = a.stake + state.left;

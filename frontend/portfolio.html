@@ -72,18 +72,19 @@
     <div class="pf-top" data-bg-video style="margin-bottom:28px;">
     <h1>Your Portfolio</h1>
     <p class="pf-kicker">Invest in the Artist Stock Market</p>
-    <p class="lede" style="margin-bottom:0;">Every week you get $10Q in Q Dollars to invest across that week's five artists, up to $5Q each, or put $2Q in all five with the index fund. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
+    <p class="lede" style="margin-bottom:0;"><b>Free weekly game, not real money.</b> Every week you get $10Q to invest in that week's five artists. When they grow, your picks grow. Come back each week, watch your portfolio and climb the leaderboard. Bragging rights only: you heard them first. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
     </div>
     <div id="pf-root"><p class="loading">Loading…</p></div>
 
     <div id="how-it-works" class="q-fine">
       <p class="play-label">How it works</p>
       <ul>
+        <li>Each week you get $10Q to spread across that week's five artists, up to $5Q each, or put $2Q in all five with the index fund.</li>
         <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
         <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 10x.</li>
         <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
         <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below $0Q.</li>
-        <li>Q dollars are just for fun: they have no cash value and can't be bought, sold or cashed out.</li>
+        <li>Q Dollars is just a game. It's not real money: it's free to play, there's nothing to buy, and nothing can be cashed out or won. The prize is bragging rights and the top of the leaderboard.</li>
       </ul>
     </div>
   </div>
@@ -215,7 +216,7 @@
   function drawSummary(el, pf) {
     const before = pf.value - pf.day_change;
     el.innerHTML = `
-      <p class="play-label"><span>Account value</span><span class="play-note">Q Dollars · no purchase necessary</span></p>
+      <p class="play-label"><span>Account value</span><span class="play-note">Just a game · not real money</span></p>
       <p class="sum-value">${QDPlay.cash(pf.value)}</p>
       <div class="sum-moves">
         <span><small>Today</small>${moveLine(pf.day_change, before)}</span>

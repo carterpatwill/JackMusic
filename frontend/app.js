@@ -195,6 +195,29 @@ function phoneIntro(a, featured) {
     ${profileButton(a)}`;
 }
 
+// Phones: the first screen of each artist in the full-screen feed (feed.js):
+// their photo edge to edge, then featured tag or genre, name, numbers, Full
+// profile, and a button into their reels.
+function feedIntro(a, featured, i, n) {
+  const big = (name) => {
+    const s = String(name);
+    const len = s.length >= 11 ? s.length : Math.max(...s.split(/\s+/).map((w) => w.length), 1);
+    return Math.max(28, Math.min(56, Math.floor(330 / (len * 0.92))));
+  };
+  return `
+    <img class="fd-bg" src="/assets/profile-photos/${esc(a.slug)}-1.jpg" alt="" loading="${i ? "lazy" : "eager"}" onerror="this.remove()">
+    <div class="fd-shade"></div>
+    <span class="fd-count">${i + 1} of ${n}</span>
+    <div class="fd-info">
+      ${featured ? `<span class="fd-eyebrow">★ Featured Pick</span>` : ""}
+      <h3 class="fd-name" style="font-size:${big(a.name)}px;">${nameLink(a)}</h3>
+      ${genreLabel(a)}
+      ${statsRow(a)}
+      <div class="fd-actions">${profileButton(a)}<button type="button" class="fd-reels-btn">Reels →</button></div>
+      <p class="fd-hint">Swipe left for reels${i + 1 < n ? " · swipe up for the next artist" : ""}</p>
+    </div>`;
+}
+
 // Names fill the phone's width without breaking a word: long one-word
 // names ("KadoCKartel", "heartbleeder") get a smaller size.
 // Longer names (11+ letters, like "Scotty Apex") go on one line.
@@ -227,6 +250,16 @@ async function loadArtists() {
     const artists = data.artists || [];
     const featured = artists.find((a) => a.is_featured) || artists[0];
     const others = artists.filter((a) => a !== featured);
+
+    // Phones get the full-screen swipe feed instead of the phone cards.
+    const feedEl = document.getElementById("feed");
+    if (feedEl && window.QDFeed && window.matchMedia("(max-width: 699px)").matches) {
+      document.body.classList.add("feed-on");
+      const order = featured ? [featured, ...others] : others;
+      QDFeed.mount(feedEl, order, { intro: (a, i, n) => feedIntro(a, a === featured, i, n) });
+      featuredEl.innerHTML = "";
+      return;
+    }
 
     featuredEl.innerHTML = featured ? featuredCard(featured) : "";
     gridEl.innerHTML = others.map(gridCard).join("");

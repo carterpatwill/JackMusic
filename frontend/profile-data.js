@@ -264,6 +264,8 @@
     // Instagram, simplified: posts grouped by the month they went up.
     // We fetch the most recent ~100 posts, so when that cap is hit the oldest
     // month may be incomplete; it's dropped rather than shown as a fake dip.
+    // The month we're in isn't over yet, so it isn't shown either (a few days
+    // of posts would look like a crash); it appears once the month ends.
     function igByMonth() {
       var groups = {}, order = [];
       posts.forEach(function (p) {
@@ -274,6 +276,9 @@
       });
       order.sort();
       if (posts.length >= 100 && order.length > 1) order.shift();
+      var now = new Date();
+      var thisMonth = now.getUTCFullYear() + "-" + String(now.getUTCMonth() + 1).padStart(2, "0");
+      order = order.filter(function (k) { return k < thisMonth; });
       // Include months with no posts (as zero) so the timeline isn't squished.
       if (order.length) {
         var full = [], y = +order[0].slice(0, 4), mo = +order[0].slice(5, 7);

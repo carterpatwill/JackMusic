@@ -114,6 +114,7 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   New profile pages need this script.
 - `frontend/covers.js` — moving album covers: the homepage hero wall and the
   small strip atop each profile (`GET /api/covers`, saved Spotify data).
+  Wall covers open the artist's profile; profile strip covers open Spotify.
 - `frontend/q-dollars.html` — the Q Dollars page (menu "Q Dollars"): the
   Artist Market board (`home-play.js`, `GET /api/market` = `play.market()`):
   each artist as a stock with a ticker (seed.py `TICKERS`; add one per new
@@ -142,7 +143,19 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   10, so `get_albums` paginates; and it 400s above that.
 - `backend/app.py` — routes + static mounts. `/api/*` is defined before the
   static mounts so it takes precedence.
-- `frontend/app.js` — renders featured card + grid; handles refresh + signup.
+- `frontend/app.js` — renders featured card + grid ("Week of November 30th")
+  and signup. The old "Refresh stats" button is gone; `POST /api/refresh`
+  still exists for admin use (localhost or `X-Admin-Token`).
+- `frontend/touch.css` — phone/tablet-only rules (`hover: none` + coarse
+  pointer), on every page: ~44px tap room for links and buttons (link rows on
+  profiles are `.qd-links`), no rail arrows. The computer look is untouched.
+  Phones also load less: 48 covers in the hero wall (covers.js), only the reel
+  on screen (reels-phone.js), smaller video photos (bg-video.js). record.js
+  says "Tap a song." on phones.
+- `frontend/site.webmanifest` + `app-icon-192/512.png` (+ the apple-* meta
+  tags in every page head) — Add to Home Screen opens the site like an app,
+  named Quigley Discovery, with the green Q icon. New pages need the same head
+  tags and `touch.css`.
 - `frontend/archive.html` — "See Previous Weeks": every published week from
   `/api/weeks` + `/api/artists?week=`, as a plain text list (newest week
   first, no photos) with a "Sound" genre dropdown.
@@ -226,6 +239,3 @@ enforces:
   Songstats) or scraping — intentionally not implemented.
 - `profile_href` / `invest_href` point at the old `.dc.html` filenames from the
   mockup; those per-artist pages don't exist yet.
-- For public deployment: set `ADMIN_TOKEN` and send it as the `X-Admin-Token`
-  header from the refresh button (currently the button sends no token, relying
-  on the localhost allowance).

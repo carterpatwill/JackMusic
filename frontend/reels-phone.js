@@ -6,13 +6,15 @@
 // Embedded Instagram players swallow scrolling, so each reel has a
 // see-through cover: scroll over it to move through the phone like a feed,
 // tap it to play that reel. Only the current reel and the next one load a
-// player, so a page with several phones stays light.
+// player (on phones, only the current one), so a page with several phones
+// stays light.
 //
 // An optional first screen (opts.intro: HTML) introduces the artist (name,
 // photos, numbers, links); scroll down from it into the reels.
 //
 //   QDPhone.mount(el, slug, { intro: "<first screen>", fallback: "<html if no reels and no intro>" })
 (function () {
+  const SMALL = window.innerWidth < 700;  // a phone: load less
   const CSS = `
 .qp { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .qp-phone { position: relative; width: 280px; max-width: 100%; height: 560px; border-radius: 42px; background: #0E0E0E; padding: 11px; box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #2A2A2A; }
@@ -127,7 +129,9 @@
     function mark(i) {
       if (i === current) return;
       current = i;
-      load(i); load(i + 1);
+      // Phones load only the reel on screen (saves data); computers also
+      // get the next one ready.
+      load(i); if (!SMALL) load(i + 1);
       if (nowPlaying && slides.includes(nowPlaying) && nowPlaying !== slides[i]) stop(nowPlaying);
       const r = reels[i - off];
       now.innerHTML = r ? `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`

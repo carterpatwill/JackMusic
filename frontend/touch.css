@@ -1,0 +1,28 @@
+/* Phones and tablets only (a finger, no mouse). The computer look is left as
+   it is. Fingers need targets about 44px tall: text links get extra tap room
+   above and below without moving anything (padding taken back by a negative
+   margin), and buttons get a 44px minimum. Included on every page. */
+@media (hover: none) and (pointer: coarse) {
+  /* Text links: bigger tap area, same layout. */
+  .nav-links a, .see-prev, .textlink, .see-data, .profile-btn, .qp-next,
+  .qd-links > a, .qd-links > button, .bgv-credit, .rp-foot a, .links a,
+  details > summary, a[href="/#picks"], #copy-badge-btn {
+    display: inline-block;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+    margin-top: -14px !important;
+    margin-bottom: -14px !important;
+  }
+  .bgv-on > .bgv-credit { padding: 16px 0 14px 12px !important; margin: 0 !important; bottom: 0; right: 14px; }
+
+  /* Buttons: at least 44px tall. */
+  .xd-platform, .xd-select select, .trend-toggle button, .mkt-btn,
+  .bgv-sound, .signup-box button {
+    min-height: 44px !important;
+  }
+  .mkt-btn { display: inline-flex; align-items: center; }
+  .qp-bar button { width: 44px !important; height: 44px !important; }
+
+  /* Swipe instead of the little arrow buttons. */
+  .rail-arrows { display: none !important; }
+}

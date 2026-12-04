@@ -1,6 +1,6 @@
 // Moving album / single covers. Covers drift slowly (rows go in opposite
 // directions); hover pauses the row and lifts the cover with its title;
-// click opens it on Spotify. Data is the Spotify info the server already
+// click opens it on Spotify (on the homepage wall: the artist's profile). Data is the Spotify info the server already
 // saved (/api/covers), so this never calls Spotify.
 //
 // Homepage:  <div id="covers"></div>  -> two rows, covers from all our artists
@@ -51,8 +51,13 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function tile(c) {
-    return `<a class="cover" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(c.name)} · ${esc(c.artist)}">
+  // Homepage wall (toProfile): a cover opens the artist's full profile, where
+  // their Spotify is. Profile strips: a cover opens that release on Spotify.
+  function tile(c, toProfile) {
+    const link = toProfile && c.profile_href
+      ? `href="${esc(c.profile_href)}"`
+      : `href="${esc(c.url)}" target="_blank" rel="noopener"`;
+    return `<a class="cover" ${link} title="${esc(c.name)} · ${esc(c.artist)}">
       <img src="${esc(c.image)}" alt="${esc(c.name)} by ${esc(c.artist)}" loading="lazy" decoding="async">
       <span class="cover-cap"><b>${esc(c.name)}</b>${esc(c.artist)}</span>
     </a>`;
@@ -64,7 +69,7 @@
     let base = list.slice();
     while (base.length < (small ? 24 : 10)) base = base.concat(list);
     const secs = Math.max(40, base.length * (small ? 2.5 : 4));  // slow drift
-    const tiles = base.map(tile).join("");
+    const tiles = base.map((c) => tile(c, false)).join("");
     return `<div class="covers-row${reverse ? " reverse" : ""}">
       <div class="covers-track" style="animation-duration:${secs}s">${tiles}${tiles}</div>
     </div>`;
@@ -77,17 +82,22 @@
     fetch("/api/covers?all=1")
       .then((r) => (r.ok ? r.json() : { covers: [] }))
       .then((d) => {
-        const all = d.covers || [];
+        let all = d.covers || [];
         if (all.length < 20) return;  // keep the photo until there's enough
+        // Phones: fewer covers, so the wall doesn't eat their data.
+        if (window.innerWidth < 700) all = all.slice(0, 48);
         const tileW = Math.min(148, Math.max(84, window.innerWidth * 0.10));
-        const rowsN = Math.max(3, Math.ceil((window.innerHeight + 60) / (tileW + 12)));
+        // Enough rows for the whole screen, even if the page first opened in a
+        // short window (extra rows are just cut off).
+        const tall = Math.max(window.innerHeight, (window.screen && screen.height) || 0, 900);
+        const rowsN = Math.max(3, Math.ceil((tall + 60) / (tileW + 12)));
         const rows = Array.from({ length: rowsN }, () => []);
         all.forEach((c, i) => rows[i % rowsN].push(c));
         root.innerHTML = rows.map((list, i) => {
           let base = list.slice();
           while (base.length < 16) base = base.concat(list);
           const secs = base.length * (3 + (i % 3) * 0.6);  // slightly different speeds
-          const tiles = base.map(tile).join("");
+          const tiles = base.map((c) => tile(c, true)).join("");
           return `<div class="covers-row${i % 2 ? " reverse" : ""}"><div class="covers-track" style="animation-duration:${secs}s">${tiles}${tiles}</div></div>`;
         }).join("");
         const hero = root.closest(".hero");

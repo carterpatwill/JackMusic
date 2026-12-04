@@ -1,7 +1,14 @@
 // Quigley Discovery front-end: fetches artists + real stats from the API
 // and renders the featured pick and the grid. No framework, no build step.
 
-const WEEK_LABELS = { "2026-11-23": "Week of Nov 23, 2026" };
+// "Week of November 30th" from the week's Monday ("2026-11-30").
+function weekLabel(weekOf) {
+  const [y, m, d] = String(weekOf).split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const month = new Date(Date.UTC(y, m - 1, d)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  const th = d % 100 >= 11 && d % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[d % 10] || "th");
+  return `Week of ${month} ${d}${th}`;
+}
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => (
@@ -215,7 +222,7 @@ async function loadArtists() {
     const res = await fetch("/api/artists");
     const data = await res.json();
     document.getElementById("week-date").textContent =
-      WEEK_LABELS[data.week_of] || `Week of ${data.week_of}`;
+      weekLabel(data.week_of);
 
     const artists = data.artists || [];
     const featured = artists.find((a) => a.is_featured) || artists[0];
@@ -234,30 +241,6 @@ async function loadArtists() {
     });
   } catch (e) {
     featuredEl.innerHTML = `<p class="loading">Couldn't load artists. Is the server running?</p>`;
-  }
-}
-
-async function refreshStats() {
-  const btn = document.getElementById("refresh-btn");
-  const note = document.getElementById("refresh-note");
-  btn.disabled = true;
-  const orig = btn.textContent;
-  btn.textContent = "Fetching…";
-  note.textContent = "Pulling live YouTube stats…";
-  try {
-    const res = await fetch("/api/refresh", { method: "POST" });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Refresh failed");
-    const errs = (data.artists || []).flatMap((a) => a.errors || []);
-    note.textContent = errs.length
-      ? `Updated, but some lookups failed (${errs.length}). Check keys/links.`
-      : `Updated ${new Date(data.captured_at).toLocaleString()}.`;
-    await loadArtists();
-  } catch (e) {
-    note.textContent = String(e.message || e);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = orig;
   }
 }
 
@@ -390,13 +373,6 @@ setInterval(checkActivePlayer, 250);
 
 document.addEventListener("DOMContentLoaded", () => {
   loadArtists();
-  document.getElementById("refresh-btn").addEventListener("click", refreshStats);
-  // "Refresh stats" is an admin tool that only works from this computer
-  // (the server rejects it elsewhere), so hide it on the public site.
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-    document.getElementById("refresh-btn").hidden = true;
-    document.getElementById("refresh-note").hidden = true;
-  }
   // Reel rail arrows: scroll by roughly one card.
   document.querySelectorAll(".rail-btn").forEach((b) => b.addEventListener("click", () => {
     const rail = document.getElementById("artist-grid");

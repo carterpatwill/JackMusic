@@ -61,7 +61,8 @@
     const img = document.createElement("img");
     img.alt = "";
     // Biggest thumbnail first; YouTube 404s the sizes a video doesn't have.
-    const sizes = ["maxresdefault", "sddefault", "hqdefault"];
+    // (Phones get the smaller photo, to save their data.)
+    const sizes = window.innerWidth < 700 ? ["hqdefault"] : ["maxresdefault", "sddefault", "hqdefault"];
     let k = 0;
     img.src = `https://i.ytimg.com/vi/${d.id}/${sizes[k]}.jpg`;
     img.onerror = () => { if (++k < sizes.length) img.src = `https://i.ytimg.com/vi/${d.id}/${sizes[k]}.jpg`; };
@@ -89,7 +90,7 @@
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bgv-sound";
-    btn.textContent = "🔊 Click for sound";
+    btn.textContent = matchMedia("(hover: none)").matches ? "🔊 Tap for sound" : "🔊 Click for sound";
     el.appendChild(btn);
     function sound() {
       if (!on || !clicked()) { el.classList.add("bgv-muted"); return; }

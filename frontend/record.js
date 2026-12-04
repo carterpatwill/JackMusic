@@ -10,6 +10,8 @@
   const slug = document.currentScript && document.currentScript.dataset.slug;
   const box = document.querySelector("[data-spotify-flat]");
   if (!slug || !box) return;
+  // Phones and tablets (no mouse): tapping is the way, so say that.
+  const TOUCH = !!(window.matchMedia && matchMedia("(hover: none), (pointer: coarse)").matches);
 
   const CSS = `
 .rp { display: flex; gap: 18px; align-items: center; padding: 16px; background: #141414; border-radius: 14px; color: #FFFFFF; }
@@ -71,7 +73,7 @@
             <div class="rp-arm" aria-hidden="true"></div>
           </div>
           <div class="rp-side">
-            <p class="rp-now">Drag a song onto the record, or tap it.</p>
+            <p class="rp-now">${TOUCH ? "Tap a song." : "Drag a song onto the record, or tap it."}</p>
             <ol class="rp-list">
               ${tracks.map((t, i) => `<li class="rp-song" draggable="true" data-i="${i}" title="${esc(t.title)}"><img src="${esc(t.art)}" alt="" loading="lazy"><span>${esc(t.title)}</span></li>`).join("")}
             </ol>

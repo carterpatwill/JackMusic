@@ -49,10 +49,15 @@
   .option p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
   .option .go { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; padding: 10px 18px; border-radius: 999px; white-space: nowrap; border: none; cursor: pointer; font-family: inherit; }
   .option .go.primary { color: #FFFFFF; background: var(--accent); }
-  .option .go.gold { color: var(--ink); background: #FFFFFF; }
+  .option .go.gold { color: var(--ink); background: #FFFFFF; box-shadow: inset 0 0 0 1.5px var(--ink); }
   .option .go.soon { color: var(--muted); background: rgba(150,150,150,0.25); cursor: default; }
   .back { display: inline-block; margin-top: 32px; font-size: 16px; font-weight: 700; color: var(--accent); }
-  @media (max-width: 560px) { .option { flex-wrap: wrap; } .option .go { margin-left: 64px; } }
+  /* Phones: price and text side by side, the button on its own line below. */
+  @media (max-width: 560px) {
+    .option { display: grid; grid-template-columns: 44px 1fr; gap: 6px 14px; align-items: start; padding: 18px; }
+    .option .num { padding-top: 3px; }
+    .option > .go, .option > span.go { grid-column: 2; justify-self: start; margin-top: 8px; }
+  }
 </style>
 <link rel="stylesheet" href="/touch.css">
 </head>
@@ -64,7 +69,7 @@
   <div class="nav">
     <div class="wrap nav-inner">
       <a href="/" class="brand"><span class="light">Quigley</span>&nbsp;<span class="accent">Discovery</span></a>
-      <a href="/#picks" style="font-size: 16px; font-weight: 700; color: var(--accent);">← Back to artists</a>
+      <a href="/#picks" id="back-link" style="font-size: 16px; font-weight: 700; color: var(--accent);">← Back to artists</a>
     </div>
   </div>
 
@@ -149,6 +154,16 @@
       } catch (e) { /* user cancelled */ }
     });
   }
+
+  // The back link at the top goes where you came from: Q Dollars or your
+  // portfolio (when you came from there), else this week's artists.
+  (function () {
+    const back = document.getElementById("back-link");
+    let from = "";
+    try { const r = new URL(document.referrer); if (r.origin === location.origin) from = r.pathname; } catch (e) { /* no referrer */ }
+    const to = { "/q-dollars.html": ["/q-dollars.html", "← Back to Q Dollars"], "/portfolio.html": ["/portfolio.html", "← Back to your portfolio"] }[from];
+    if (back && to) { back.href = to[0]; back.textContent = to[1]; }
+  })();
 
   // Look the artist up by slug first, so past weeks' artists work too.
   fetch(`/api/artist/${encodeURIComponent(slug)}`)

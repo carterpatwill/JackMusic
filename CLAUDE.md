@@ -115,14 +115,19 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 - `frontend/covers.js` — moving album covers: the homepage hero wall and the
   small strip atop each profile (`GET /api/covers`, saved Spotify data).
   Wall covers open the artist's profile; profile strip covers open Spotify.
-- `frontend/q-dollars.html` — the Q Dollars page (menu "Q Dollars"): the
-  Artist Market board (`home-play.js`, `GET /api/market` = `play.market()`):
-  each artist as a stock with a ticker (seed.py `TICKERS`; add one per new
-  artist), a price that opened at $1.00Q Monday and moves with the same
+- `frontend/q-dollars.html` — the Q Dollars page (menu "Q Dollars"): first
+  "Free weekly game, not real money." and 3 numbered steps (no background
+  video here, on purpose), then the Artist Market board (`home-play.js`, `GET /api/market` = `play.market()`):
+  each artist as a stock: their name big, ticker small under/next to it
+  (seed.py `TICKERS`; add one per new artist), a price that opened at $1.00Q Monday and moves with the same
   boosted growth as picks, today's/week's change, a sparkline per snapshot,
   and the QD Index (average of five). "Players this week" shows only at 5+.
   Then the leaderboard, the trends chart and the fine print. portfolio.html
   is brokerage-style: account value, today's change, total gain, holdings.
+  invest.html (an artist's "How will you invest?" page) keeps its Q Dollars
+  box to one line ("You put $2Q into X. Worth $2.01Q now (+0.60%).") plus
+  the chart; its top back link says "Back to Q Dollars" / "Back to your
+  portfolio" when you came from there.
 - `frontend/trends.js` — the trends chart on q-dollars.html: growth % over
   time for each current artist, with 4 toggles (YouTube views, YouTube subs,
   Instagram Reel views, Instagram followers), from saved snapshots

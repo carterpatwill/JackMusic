@@ -24,7 +24,7 @@
     const chg = (p) => (p == null ? `<span class="mkt-chg">n/a</span>` : `<span class="mkt-chg ${QDPlay.dir(p)}">${esc(pct(p))}</span>`);
     const row = (a, isIndex) => `
       <${isIndex ? "div" : `a href="${esc(a.invest_href || "#")}"`} class="mkt-row${isIndex ? " mkt-index" : ""}">
-        <span class="mkt-sym"><b>${esc(a.ticker)}</b><small>${esc(a.name)}</small></span>
+        <span class="mkt-sym"><b>${esc(a.name)}</b><small>${esc(a.ticker)}</small></span>
         <span class="mkt-spark">${QDPlay.spark(a.series)}</span>
         <span class="mkt-price">${QDPlay.cash(a.price)}</span>
         <span class="mkt-col"><small>Today</small>${chg(a.day_pct)}</span>

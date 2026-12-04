@@ -48,11 +48,14 @@
     .hold th:nth-child(2), .hold td:nth-child(2) { display: none; }
     .hold .hm-pct { display: block; font-size: 12px; }
     .hold th, .hold td { padding-left: 4px; padding-right: 4px; }
+    .hold .hold-sym b { font-size: 13px; overflow-wrap: anywhere; }
+    .hold .hold-move { font-size: 13px; }
+    .hold td:first-child { max-width: 110px; }
   }
   .hold-lvl { display: block; }
   .hold-sym { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
-  .hold-sym b { font-family: 'Archivo Black', sans-serif; font-size: 16px; letter-spacing: 0.04em; }
-  .hold-sym small { font-size: 12px; color: var(--muted); }
+  .hold-sym b { font-family: 'Archivo Black', sans-serif; font-size: 16px; }
+  .hold-sym small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 </style>
 <link rel="stylesheet" href="/touch.css">
 </head>
@@ -72,7 +75,7 @@
     <div class="pf-top" data-bg-video style="margin-bottom:28px;">
     <h1>Your Portfolio</h1>
     <p class="pf-kicker">Invest in the Artist Stock Market</p>
-    <p class="lede" style="margin-bottom:0;"><b>Free weekly game, not real money.</b> Every week you get $10Q to invest in that week's five artists. When they grow, your picks grow. Come back each week, watch your portfolio and climb the leaderboard. Bragging rights only: you heard them first. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
+    <p class="lede" style="margin-bottom:0;"><b>Free weekly game, not real money.</b> Every week you get $10Q to invest in that week's five artists. When the artists grow, your Q Dollars grow. Come back each week, watch your portfolio and climb the leaderboard. Bragging rights only: you heard them first. <a class="textlink muted" href="#how-it-works">How it works ↓</a></p>
     </div>
     <div id="pf-root"><p class="loading">Loading…</p></div>
 
@@ -182,9 +185,9 @@
   }
 
   // ---- Logged in ---------------------------------------------------------
-  // "KADO / KadoCKartel", linked to the artist's Invest page.
+  // "KadoCKartel / KADO" (name big, ticker small), linked to the artist's Invest page.
   function sym(x) {
-    return `<a class="hold-sym" href="${esc(x.invest_href || "#")}"><b>${esc(x.ticker || "")}</b><small>${esc(x.name)}</small></a>`;
+    return `<a class="hold-sym" href="${esc(x.invest_href || "#")}"><b>${esc(x.name)}</b><small>${esc(x.ticker || "")}</small></a>`;
   }
 
   function pctOf(change, base) {
@@ -293,7 +296,7 @@
     const past = pf.weeks.filter((w) => w.week_of !== currentWeek);
     const list = past.map((w) => `
       <tr><td>Week of ${esc(w.week_of)}</td>
-      <td>${w.stakes.map((s) => `<b>${esc(s.ticker || s.name)}</b> ${money(s.amount)}`).join(", ")}</td>
+      <td>${w.stakes.map((s) => `<b>${esc(s.name)}</b> ${money(s.amount)}`).join(", ")}</td>
       <td class="num">${money(w.put_in)}</td><td class="num ${cls(w.value - w.put_in)}">${QDPlay.cash(w.value)}</td></tr>`).join("");
     el.innerHTML = `
       <p class="play-label">Past weeks</p>

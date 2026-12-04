@@ -507,8 +507,8 @@ a:hover { opacity: 0.8; }
 a.mkt-row:hover { background: rgba(20,20,20,0.035); }
 .mkt-index { background: rgba(20,20,20,0.03); }
 .mkt-sym { display: flex; flex-direction: column; min-width: 0; }
-.mkt-sym b { font-family: 'Archivo Black', sans-serif; font-size: 17px; letter-spacing: 0.04em; }
-.mkt-sym small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt-sym b { font-family: 'Archivo Black', sans-serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mkt-sym small { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
 .mkt-price { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 .mkt-col { display: flex; flex-direction: column; align-items: flex-end; }
 .mkt-col small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
@@ -525,7 +525,11 @@ a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
 .spark.down polyline { stroke: #B3261E; }
 .spark-base { stroke: rgba(20,20,20,0.25); stroke-width: 1; stroke-dasharray: 2 3; }
 @media (max-width: 700px) {
-  .mkt-row { grid-template-columns: 1fr 84px auto; grid-template-areas: "sym spark price" "sym wk today" "act act act"; row-gap: 4px; padding: 12px 2px; }
+  /* Phones: the artist's full name on top with the price, the chart and
+     changes under it. */
+  .mkt-row { grid-template-columns: 84px 1fr auto; grid-template-areas: "sym sym price" "spark wk today" "act act act"; row-gap: 6px; column-gap: 10px; padding: 12px 2px; }
+  .mkt-sym { flex-direction: row; align-items: baseline; gap: 8px; }
+  .mkt-row > .mkt-col:not(.mkt-wk) { justify-self: end; }
   .mkt-sym { grid-area: sym; }
   .mkt-spark { grid-area: spark; }
   .mkt-spark .spark { width: 84px; height: 28px; }
@@ -555,3 +559,11 @@ a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
 
 /* Phones: the full-screen artist feed (feed.js) replaces the phone cards. */
 body.feed-on #featured, body.feed-on .rail-head, body.feed-on #artist-grid { display: none; }
+
+/* Q Dollars page top: what this is, in three steps. */
+.qd-top { margin-bottom: 24px; max-width: 760px; }
+.qd-pitch { font-family: 'Archivo Black', sans-serif; font-size: clamp(20px, 3vw, 26px); color: var(--green-deep); margin: 0 0 14px 0; }
+.qd-steps { margin: 0 0 12px 0; padding: 0; list-style: none; counter-reset: qd; display: grid; gap: 8px; }
+.qd-steps li { counter-increment: qd; display: flex; gap: 12px; align-items: baseline; font-size: 17px; line-height: 1.45; color: var(--ink); }
+.qd-steps li::before { content: counter(qd); flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #FFFFFF; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; transform: translateY(-1px); }
+.qd-small { font-size: 15px; color: var(--muted); margin: 0; }

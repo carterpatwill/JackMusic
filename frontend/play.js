@@ -89,6 +89,14 @@
     return `${parts.join(", ")} since your picks started. ${avg} ${state.boost}x = ${pct(a.change_pct)}.`;
   }
 
+  // "You put $2Q into Kid Apollo. Worth $2.01Q now (+0.50%)." Short on purpose.
+  function stakeLine(a) {
+    if (!a.stake) return `You didn't put Q dollars into ${esc(a.name)} this week.`;
+    return `You put <b>${money(a.stake)}</b> into ${esc(a.name)}. ` + (a.growth_pct != null
+      ? `Worth <b>${money(a.value)}</b> now (${esc(pct(a.change_pct))}).`
+      : `Its first change shows within about 4 hours.`);
+  }
+
   function crowdLine(a, locked) {
     if (!a.crowd_total) return locked ? "No one put Q dollars in this week." : "No one has put Q dollars in yet. You could be first.";
     return `${money(a.crowd_total)} from ${a.crowd_fans} ${a.crowd_fans === 1 ? "fan" : "fans"} so far this week.`;
@@ -155,36 +163,28 @@
             ${numbersLink(a)}
           </div>`;
       } else if (state.locked) {
-        const mine = a.stake
-          ? `You put ${money(a.stake)} into ${esc(a.name)}. It's worth ${money(a.value)} now` +
-            (a.growth_pct != null ? `. ${esc(growthLine(a, state))}` : ", waiting on the next stats update.")
-          : `You didn't put Q dollars into ${esc(a.name)} this week.`;
         body = `
           <h3>This week's picks are locked</h3>
-          <p>${mine}</p>
+          <p>${stakeLine(a)}</p>
           ${a.stake ? `<div data-pick-trend></div>` : ""}
-          <p>${esc(crowdLine(a, true))} New artists and a fresh $${state.budget}Q drop Monday afternoon.</p>
+          <p>New artists and a fresh $${state.budget}Q drop Monday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else if (state.confirmed) {
         body = `
           <h3>Your picks are confirmed</h3>
           ${qTotals(state)}
-          <p>${a.stake ? `You put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level)` +
-            (a.growth_pct != null ? `. It's worth ${money(a.value)} now. ${esc(growthLine(a, state))}` : `. Its first change shows with the next stats update, within about 4 hours.`)
-            : `You didn't put Q dollars into ${esc(a.name)} this week.`}
-          Your picks this week: ${esc(picksLine(state))}.</p>
+          <p>${stakeLine(a)}</p>
           ${a.stake ? `<div data-pick-trend></div>` : ""}
-          <p>${esc(crowdLine(a))}</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else {
         const now = a.stake
-          ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)} (${esc(LEVELS[a.stake])} level).`
+          ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)}.`
           : `Listen first, then pick a level below to back ${esc(a.name)}.`;
         body = `
           <h3>Back ${esc(a.name)} with Q dollars</h3>
           <p>${esc(rules)}</p>
           ${qTotals(state)}
-          <p>${now} ${esc(crowdLine(a))}</p>
+          <p>${now}</p>
           <div class="links">
             ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
             <button type="button" class="textlink" id="play-index">Index fund: $${state.index_fund_each}Q in all five</button>
@@ -221,7 +221,7 @@
         const stakes = stakesOf(state);
         stakes[slug] = amt;
         run(() => api("/api/play", { method: "POST", json: { stakes } }),
-          amt ? `Saved: ${money(amt)} in ${a.name} (${LEVELS[amt]} level).` : `Took your Q dollars out of ${a.name}.`);
+          amt ? `Saved: ${money(amt)} in ${a.name}.` : `Took your Q dollars out of ${a.name}.`);
       };
       el.querySelectorAll("[data-amt]").forEach((b) => b.addEventListener("click", () => pick(Number(b.dataset.amt))));
       cards().forEach((card) => card.querySelectorAll(".q-slot [data-amt]").forEach((b) => b.addEventListener("click", () => {

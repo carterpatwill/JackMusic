@@ -160,8 +160,8 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   and computers (the phone cards / reels-phone.js are only the fallback).
   One artist per screen; the name is pinned at the top in their font and
   links to their profile. Sideways from the photo screen (app.js
-  `feedIntro`) into their top 5 reels: phones one reel per screen with
-  gentle snapping, computers tall reel cards side by side that scroll
+  `feedIntro`) into their top 5 reels: phones one reel per screen, one
+  swipe = one whole reel (like Instagram), computers tall reel cards that scroll
   freely (no snapping; the owner found snapping sticky) plus arrows.
   Reels load only on screen. The week's "hot pick" gets a fire badge.
   Computers: the photo is half the screen, reels start right beside it.

@@ -3,10 +3,12 @@
 // sideways from an artist's first screen (photo, numbers, Full profile) into
 // their top 5 reels. The artist's name stays pinned at the top of their
 // screen (in their font, linking to their profile) while you scroll
-// sideways. Phones: each reel fills the screen and settles gently into
-// place (a fast swipe can pass several). Computers: reels sit side by side
-// as tall cards after the photo and scroll freely (stop anywhere), with
-// arrows too.
+// sideways. Scrolling up and down is the page's own, free scroll (no
+// snapping to artists: it pulled the page past "This Week's Artists").
+// Phones: each reel fills the screen, and one swipe moves you a
+// whole reel, like Instagram (never stops halfway). Computers: reels sit
+// side by side as tall cards after the photo and scroll freely (stop
+// anywhere), with arrows too.
 //
 // A reel starts playing on its own (muted) when it's on screen. One tap or
 // click turns the sound on, and it stays on as you scroll: the reel in the
@@ -19,15 +21,14 @@
 //   QDFeed.mount(el, artists, { intro: (artist, index, count) => "<html>" })
 (function () {
   const CSS = `
-@media (max-width: 699px) { html.fd-snap { scroll-snap-type: y proximity; } }
 .fd { width: 100vw; margin: 18px calc(50% - 50vw) 0; }
 .fd-artist { position: relative; height: calc(100svh - var(--fd-top, 96px)); min-height: 520px; scroll-snap-align: start; background: #0E0E0E; border-bottom: 2px solid #EFEFEF; overflow: hidden; }
 .fd-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 40px; background: linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0) 100%); pointer-events: none; }
 .fd-name { pointer-events: auto; margin: 0; line-height: 0.98; color: #FFFFFF; font-family: 'Vintage2', 'Archivo Black', sans-serif; text-decoration: none; overflow-wrap: break-word; min-width: 0; text-shadow: 0 2px 12px rgba(0,0,0,0.35); }
 .fd-count { flex: 0 0 auto; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #FFFFFF; background: rgba(0,0,0,0.45); padding: 6px 10px; border-radius: 999px; }
-.fd-track { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
+.fd-track { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .fd-track::-webkit-scrollbar { display: none; }
-.fd-slide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; overflow: hidden; }
+.fd-slide { position: relative; flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
 .fd-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fd-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.88) 100%); pointer-events: none; }
 .fd-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0 20px 44px; color: #FFFFFF; display: flex; flex-direction: column; gap: 10px; }
@@ -280,8 +281,6 @@
     const top = () => document.documentElement.style.setProperty("--fd-top", ((nav && nav.offsetHeight) || 0) + "px");
     top();
     window.addEventListener("resize", top);
-    document.documentElement.classList.add("fd-snap");
-    document.documentElement.style.scrollPaddingTop = "var(--fd-top)";
 
     el.classList.add("fd");
     el.innerHTML = artists.map((a) => `<section class="fd-artist" data-slug="${esc(a.slug)}"></section>`).join("");

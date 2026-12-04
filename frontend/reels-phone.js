@@ -22,9 +22,9 @@
 .qp { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .qp-phone { position: relative; width: 280px; max-width: 100%; height: 560px; border-radius: 42px; background: #0E0E0E; padding: 11px; box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #2A2A2A; }
 .qp-notch { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 90px; height: 22px; background: #0E0E0E; border-radius: 0 0 13px 13px; z-index: 3; }
-.qp-screen { width: 100%; height: 100%; border-radius: 32px; overflow-y: auto; scroll-snap-type: y mandatory; background: #FFFFFF; scrollbar-width: none; scroll-behavior: smooth; }
+.qp-screen { width: 100%; height: 100%; border-radius: 32px; overflow-y: auto; scroll-snap-type: y proximity; background: #FFFFFF; scrollbar-width: none; scroll-behavior: smooth; }
 .qp-screen::-webkit-scrollbar { display: none; }
-.qp-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; background: #FFFFFF; }
+.qp-slide { position: relative; height: 100%; scroll-snap-align: start; overflow: hidden; background: #FFFFFF; }
 .qp-slide iframe { width: 100%; height: 100%; border: 0; display: block; }
 .qp-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000000; }
 .qp-sound { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }

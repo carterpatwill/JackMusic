@@ -207,6 +207,9 @@ def api_top_reels(slug: str):
     else:
         reels = [p for p in posts if p.get("type") == "reel" and p.get("views")]
     reels.sort(key=lambda p: -(p.get("views") or 0))
+    first = getattr(seed, "FIRST_REELS", {}).get(slug)
+    if first:  # the owner's favorite goes first
+        reels.sort(key=lambda p: 0 if code_of(p) == first else 1)
     out = []
     for i, p in enumerate(reels[:5], 1):
         url = p["url"] if p["url"].endswith("/") else p["url"] + "/"

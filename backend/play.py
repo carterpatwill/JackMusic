@@ -210,6 +210,9 @@ def _price_at(points, start, t):
     return growth(points, start, t)[0]
 
 
+HOT_MIN_PCT = 5.0  # a week's top gainer gets the fire badge at +5% or more
+
+
 def market(week_of=None, now=None):
     """The market board: each of the week's artists as a stock that opened at
     $1.00Q on Monday (week start) and moves with their real growth, with a
@@ -251,7 +254,14 @@ def market(week_of=None, now=None):
     prev_idx = sum(_price_at(series[a["id"]], open_at, day_ago) if day_ago > open_at else 1.0 for a in artists) / n
     index["day_pct"] = round((index["price"] - prev_idx) / prev_idx * 100, 2) if prev_idx else None
     index["week_pct"] = round((index["price"] - 1) * 100, 2)
+    # The "hot pick": this week's biggest gainer, if it's up HOT_MIN_PCT or
+    # more (shown with a fire badge on the market and the homepage).
+    best = max(out, key=lambda x: x["week_pct"], default=None)
+    hot = best["slug"] if best and best["week_pct"] >= HOT_MIN_PCT else None
+    for x in out:
+        x["hot"] = x["slug"] == hot
     return {
+        "hot": hot,
         "week_of": week_of, "open_at": open_at.isoformat(), "lock_at": lock_at(week_of).isoformat(),
         "locked": is_locked(week_of, now), "boost": BOOST,
         "backers": len({i["user_id"] for i in stakes}),

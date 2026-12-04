@@ -156,11 +156,21 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   tile: muted autoplay while on screen, one tap for sound. Instagram's
   embed (two taps: one to wake it, one to play) is only the fallback when a
   saved link has expired.
-- `frontend/feed.js` — phones only (< 700px wide): the homepage artists as a
-  full-screen feed instead of the phone cards. One artist per screen (photo
-  edge to edge, name, numbers, Full profile; app.js `feedIntro`), swipe up for
-  the next artist, sideways into their top 5 reels (loaded only on screen,
-  stopped when you move off).
+- `frontend/feed.js` — the homepage artists as a full-screen feed, on phones
+  and computers (the phone cards / reels-phone.js are only the fallback).
+  One artist per screen; the name is pinned at the top in their font and
+  links to their profile. Sideways from the photo screen (app.js
+  `feedIntro`) into their top 5 reels: phones one reel per screen with
+  gentle snapping, computers tall reel cards side by side that scroll
+  freely (no snapping; the owner found snapping sticky) plus arrows.
+  Reels load only on screen. The week's "hot pick" gets a fire badge.
+  Computers: the photo is half the screen, reels start right beside it.
+  Sound: one tap turns it on for the whole feed; the reel nearest the middle
+  of the screen is the one you hear; tap it again to mute. Never add a reel
+  that doesn't play on other sites (check /embed first); seed.py
+  `FIRST_REELS` can put one reel first.
+- Hot pick: `play.market()` marks the week's biggest gainer `hot` when it's up
+  `HOT_MIN_PCT` (5%) or more; shown on the market rows and the feed.
 - `frontend/profile-phone.js` — profiles on phones: the Instagram reel leaves
   the dark top section (which then ends at the record player) and becomes a
   4th tile in the photo grid (2 x 2); tapping opens it full screen. New

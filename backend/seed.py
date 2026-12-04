@@ -132,6 +132,12 @@ MUSIC_REELS = {
     "heartbleeder": ["DerNrWiiqFO", "DeZ3073iE9X", "Dc6pUxcCVTC", "DdhRiX6KPEN", "DdI9UiviPe4"],
 }
 
+# A reel to show first in the homepage feed, ahead of the most-viewed order.
+# Only reels that play on other sites: check instagram.com/reel/<code>/embed
+# first (Lost Coop's 'in the hills' reel, Dde2e1iuqP_, only shows "Watch on
+# Instagram", so it's left out).
+FIRST_REELS = {}
+
 # Songs on each artist's record player (profile pages), on top of what the site
 # picks on its own (their most-viewed songs on YouTube, then newest): "add"
 # titles go first, "drop" titles come off. Titles as Apple spells them; case,

@@ -528,7 +528,8 @@ a.mkt-row:hover .mkt-btn { background: var(--green-deep); }
   /* Phones: the artist's full name on top with the price, the chart and
      changes under it. */
   .mkt-row { grid-template-columns: 84px 1fr auto; grid-template-areas: "sym sym price" "spark wk today" "act act act"; row-gap: 6px; column-gap: 10px; padding: 12px 2px; }
-  .mkt-sym { flex-direction: row; align-items: baseline; gap: 8px; }
+  .mkt-sym { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .mkt-sym b { overflow: visible; }
   .mkt-row > .mkt-col:not(.mkt-wk) { justify-self: end; }
   .mkt-sym { grid-area: sym; }
   .mkt-spark { grid-area: spark; }
@@ -567,3 +568,8 @@ body.feed-on #featured, body.feed-on .rail-head, body.feed-on #artist-grid { dis
 .qd-steps li { counter-increment: qd; display: flex; gap: 12px; align-items: baseline; font-size: 17px; line-height: 1.45; color: var(--ink); }
 .qd-steps li::before { content: counter(qd); flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #FFFFFF; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; transform: translateY(-1px); }
 .qd-small { font-size: 15px; color: var(--muted); margin: 0; }
+
+/* The week's "hot pick" (biggest gainer, +5% or more): a fire badge. */
+.mkt-row.is-hot { background: rgba(255,120,30,0.07); }
+.mkt-hot { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #B4470E; background: rgba(255,120,30,0.14); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+@media (max-width: 700px) { .mkt-hot { align-self: center; } }

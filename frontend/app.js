@@ -198,23 +198,22 @@ function phoneIntro(a, featured) {
 // Phones: the first screen of each artist in the full-screen feed (feed.js):
 // their photo edge to edge, then featured tag or genre, name, numbers, Full
 // profile, and a button into their reels.
-function feedIntro(a, featured, i, n) {
-  const big = (name) => {
-    const s = String(name);
-    const len = s.length >= 11 ? s.length : Math.max(...s.split(/\s+/).map((w) => w.length), 1);
-    return Math.max(28, Math.min(56, Math.floor(330 / (len * 0.92))));
-  };
+function feedIntro(a, featured, i, n, hot) {
+  // (The name is pinned at the top of the screen by feed.js.)
+  const wide = window.innerWidth >= 700;
+  const hint = wide
+    ? "Scroll sideways for their reels"
+    : `Swipe left for reels${i + 1 < n ? " · swipe up for the next artist" : ""}`;
   return `
     <img class="fd-bg" src="/assets/profile-photos/${esc(a.slug)}-1.jpg" alt="" loading="${i ? "lazy" : "eager"}" onerror="this.remove()">
     <div class="fd-shade"></div>
-    <span class="fd-count">${i + 1} of ${n}</span>
     <div class="fd-info">
       ${featured ? `<span class="fd-eyebrow">★ Featured Pick</span>` : ""}
-      <h3 class="fd-name" style="font-size:${big(a.name)}px;">${nameLink(a)}</h3>
+      ${hot ? `<span class="fd-hot">🔥 Hot pick · up ${esc(hot)}% this week</span>` : ""}
       ${genreLabel(a)}
       ${statsRow(a)}
       <div class="fd-actions">${profileButton(a)}<button type="button" class="fd-reels-btn">Reels →</button></div>
-      <p class="fd-hint">Swipe left for reels${i + 1 < n ? " · swipe up for the next artist" : ""}</p>
+      <p class="fd-hint">${hint}</p>
     </div>`;
 }
 
@@ -251,12 +250,18 @@ async function loadArtists() {
     const featured = artists.find((a) => a.is_featured) || artists[0];
     const others = artists.filter((a) => a !== featured);
 
-    // Phones get the full-screen swipe feed instead of the phone cards.
+    // The full-screen artist feed (feed.js), on phones and computers. The
+    // week's biggest gainer on the Q Dollars market gets a "hot pick" badge.
     const feedEl = document.getElementById("feed");
-    if (feedEl && window.QDFeed && window.matchMedia("(max-width: 699px)").matches) {
+    if (feedEl && window.QDFeed) {
       document.body.classList.add("feed-on");
       const order = featured ? [featured, ...others] : others;
-      QDFeed.mount(feedEl, order, { intro: (a, i, n) => feedIntro(a, a === featured, i, n) });
+      let hot = {};
+      try {
+        const m = await fetch("/api/market").then((r) => (r.ok ? r.json() : {}));
+        (m.artists || []).forEach((x) => { if (x.hot) hot[x.slug] = (Math.round(x.week_pct * 10) / 10).toString(); });
+      } catch (e) { /* no badge */ }
+      QDFeed.mount(feedEl, order, { intro: (a, i, n) => feedIntro(a, a === featured, i, n, hot[a.slug]) });
       featuredEl.innerHTML = "";
       return;
     }

@@ -80,7 +80,7 @@
     return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
   }
 
-  // "YouTube views +2.2%, Instagram followers +1.0%. Average +1.6%, boosted 10x = +16%."
+  // "YouTube views +2.2%, Instagram followers +1.0%. Average +1.6%, boosted 20x = +32%."
   function growthLine(a, state) {
     const parts = [];
     if (a.youtube_pct != null) parts.push(`YouTube views ${pct(a.youtube_pct)}`);

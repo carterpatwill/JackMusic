@@ -40,7 +40,7 @@ WEEKLY_BUDGET = 10
 MAX_PER_ARTIST = 5
 INDEX_FUND_EACH = 2
 SESSION_DAYS = 60
-BOOST = 10  # growth multiplier: +2% real growth = +20% Q dollars
+BOOST = 20  # growth multiplier: +2% real growth = +40% Q dollars (was 10 until Dec 7 2026)
 
 
 # ---------------------------------------------------------------- passwords --

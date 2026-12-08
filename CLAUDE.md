@@ -198,7 +198,7 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   and the play-money game, called "Q dollars" (amounts shown as "$10Q", "$1.03Q"; never "Q$10") on the site (never "play money"; no cash value): $10/week, $1 to $5 per artist,
   "index fund" = $2 each, picks start growing when the user confirms them (or at the
   Sunday Pacific lock if they never do), valued once a day at midnight
-  Pacific (`daily_close`), then move indefinitely with 10x the
+  Pacific (`daily_close`), then move indefinitely with 20x the
   average % growth of YouTube views and Instagram followers (50/50), floored
   at 0, from saved snapshots (no API calls). refresh.py keeps snapshotting
   past weeks' artists once a day so old picks keep moving.

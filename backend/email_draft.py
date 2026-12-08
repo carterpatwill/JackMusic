@@ -20,7 +20,6 @@ import glob
 import html
 import os
 import sys
-from datetime import date
 
 from . import db, email_art, seed
 
@@ -293,7 +292,7 @@ def build(week_of=None):
     artists = db.get_artists_for_week(week_of)
     ig = latest_ig_followers(week_of)
     label = (seed.CURRENT_WEEK_LABEL if week_of == seed.CURRENT_WEEK
-             else "Week of " + date.fromisoformat(week_of).strftime("%b %-d, %Y"))
+             else "Week of " + db.drop_date(week_of).strftime("%b %-d, %Y"))
     issue = sorted(db.get_weeks()).index(week_of) + 1
 
     art_dir = os.path.join(ROOT, "frontend", "email", week_of)

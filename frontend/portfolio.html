@@ -83,7 +83,7 @@
       <p class="play-label">How it works</p>
       <ul>
         <li>Each week you get $10Q to spread across that week's five artists, up to $5Q each, or put $2Q in all five with the index fund.</li>
-        <li>Picks lock at the end of each week on Sunday in preparation for the new release Monday afternoon.</li>
+        <li>Picks lock at the end of each week on Monday in preparation for the new release Tuesday afternoon.</li>
         <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 20x.</li>
         <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
         <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below $0Q.</li>
@@ -250,7 +250,7 @@
       body = `
         <h3>This week</h3>
         ${QDPlay.qTotals(state)}
-        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing right away. Unconfirmed picks still count at the Sunday lock.</p>` : ""}
+        ${state.spent ? `<p><b style="color:var(--ink)">Saved, not confirmed yet.</b> Confirm now to lock them in, and they start growing right away. Unconfirmed picks still count at the Monday lock.</p>` : ""}
         <table><thead><tr><th>Artist</th><th class="num">Your pick</th></tr></thead><tbody>${rows}</tbody></table>
         <p>Picks lock at the end of ${esc(lockDay(state))} (Pacific). Unspent Q dollars don't carry over.</p>
         <div class="links">
@@ -295,7 +295,7 @@
   function drawHistory(el, pf, currentWeek) {
     const past = pf.weeks.filter((w) => w.week_of !== currentWeek);
     const list = past.map((w) => `
-      <tr><td>Week of ${esc(w.week_of)}</td>
+      <tr><td>Week of ${esc(QDPlay.dropLabel(w.week_of))}</td>
       <td>${w.stakes.map((s) => `<b>${esc(s.name)}</b> ${money(s.amount)}`).join(", ")}</td>
       <td class="num">${money(w.put_in)}</td><td class="num ${cls(w.value - w.put_in)}">${QDPlay.cash(w.value)}</td></tr>`).join("");
     el.innerHTML = `

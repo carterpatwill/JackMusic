@@ -95,8 +95,8 @@ Discovery** API. Artists' accounts must be Business or Creator accounts.
 
 ## Publishing a new week
 
-1. Edit `backend/seed.py` — update `CURRENT_WEEK`, `CURRENT_WEEK_LABEL`, and the
-   `ARTISTS` list.
+1. Edit `backend/seed.py` — update `CURRENT_WEEK` (the drop's Tuesday; weeks
+   drop on Tuesdays), `CURRENT_WEEK_LABEL`, and the `ARTISTS` list.
 2. Push it. On startup the server syncs `seed.py` into the database: new
    artists (matched by slug) are added, existing ones get their details
    updated, and every earlier week stays for the archive (`/archive.html`).

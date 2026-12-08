@@ -46,7 +46,7 @@
     for (const w of pf.weeks) {
       const s = w.stakes.find((x) => x.name === name);
       if (s) {
-        show(`You put <b style="color:#111111">${money(s.amount)}</b> into ${esc(name)} (week of ${esc(w.week_of)}). Worth ${money(s.value)} now. ${link("/portfolio.html", "Your portfolio →")}`);
+        show(`You put <b style="color:#111111">${money(s.amount)}</b> into ${esc(name)} (week of ${esc(window.QDPlay && QDPlay.dropLabel ? QDPlay.dropLabel(w.week_of) : w.week_of)}). Worth ${money(s.value)} now. ${link("/portfolio.html", "Your portfolio →")}`);
         return;
       }
     }

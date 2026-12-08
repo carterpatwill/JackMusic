@@ -100,8 +100,13 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const weekLabel = (iso) => "Week of " + new Date(iso + "T12:00:00")
-    .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  // The drop's Tuesday (weeks up to 2026-12-07 are stored under their
+  // Monday, so it's the Tuesday on or after the key; db.drop_date).
+  const weekLabel = (iso) => {
+    const t = new Date(iso + "T12:00:00Z");
+    t.setUTCDate(t.getUTCDate() + ((9 - t.getUTCDay()) % 7));
+    return "Week of " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  };
 
   let weeks = []; // newest first: [{ week_of, artists }]
 

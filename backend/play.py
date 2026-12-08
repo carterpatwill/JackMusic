@@ -6,8 +6,8 @@ prizes. Rules:
 - Every account gets WEEKLY_BUDGET ($10) per week, for that week's artists.
 - $1 to MAX_PER_ARTIST ($5) per artist, whole dollars. Unspent money does
   not carry over. "Index fund" = $2 in each of the five.
-- Splits can be changed until the lock (end of Sunday, Pacific, of the
-  week; the next week's artists go up Monday afternoon). After that each
+- Splits can be changed until the lock (end of Monday, Pacific, of the
+  week; the next week's artists go up Tuesday afternoon). After that each
   stake moves with the artist's real growth, from the saved snapshots (no
   API calls), with no end date:
       youtube_pct   = % change in YouTube channel views since the lock
@@ -123,14 +123,23 @@ def name_key(name):
 
 
 # -------------------------------------------------------------- week timing --
+# Drops moved from Monday to Tuesday with this week. Earlier weeks keep the
+# Monday open and Sunday lock they were played with, so old picks' values
+# don't change.
+TUESDAY_WEEKS_FROM = "2026-12-07"
+
+
 def week_start(week_of):
-    d = date.fromisoformat(week_of)
+    """Midnight Pacific on the drop day: the Tuesday (db.drop_date), or the
+    Monday key for weeks before TUESDAY_WEEKS_FROM."""
+    d = db.drop_date(week_of) if week_of >= TUESDAY_WEEKS_FROM else date.fromisoformat(week_of)
     return datetime(d.year, d.month, d.day, tzinfo=PACIFIC)
 
 
 def lock_at(week_of):
-    """End of Sunday, Pacific (weeks start on Monday; the next week's
-    artists go up Monday afternoon)."""
+    """End of Monday, Pacific (weeks start on Tuesday; the next week's
+    artists go up Tuesday afternoon). Weeks before TUESDAY_WEEKS_FROM
+    locked at the end of Sunday."""
     return week_start(week_of) + timedelta(days=7)
 
 
@@ -160,7 +169,7 @@ SNAPSHOT_EVERY_HOURS = 4  # the scheduled refresh (.github/workflows/refresh.yml
 
 def start_for(user_id, week_of, confirms):
     """When a user's picks for a week start growing: the moment they
-    confirmed them, or the Sunday lock if they never did.
+    confirmed them, or the weekly lock if they never did.
     confirms: {(user_id, week_of): confirmed_at iso}."""
     lock = lock_at(week_of)
     c = confirms.get((user_id, week_of))
@@ -215,7 +224,7 @@ HOT_MIN_PCT = 5.0  # a week's top gainer gets the fire badge at +5% or more
 
 def market(week_of=None, now=None):
     """The market board: each of the week's artists as a stock that opened at
-    $1.00Q on Monday (week start) and moves with their real growth, with a
+    $1.00Q on Tuesday (week start) and moves with their real growth, with a
     price at every snapshot since, today's change (vs ~24 hours ago) and the
     week's change. Plus the QD Index: the average of the five. Saved
     snapshots only, no API calls."""

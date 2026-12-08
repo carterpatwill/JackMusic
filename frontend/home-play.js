@@ -12,7 +12,7 @@
     return h < 1 ? "less than an hour ago" : h === 1 ? "1 hour ago" : h < 48 ? `${h} hours ago` : `${Math.round(h / 24)} days ago`;
   }
 
-  // The market board: each artist as a stock that opened at $1.00Q on Monday
+  // The market board: each artist as a stock that opened at $1.00Q on Tuesday
   // (ticker, price line, price, today's and the week's change), the QD Index
   // on top, and the signed-in user's own stake in each.
   function drawMarket(el, market, state) {
@@ -32,7 +32,7 @@
         ${isIndex ? `<span class="mkt-act"></span>` : `<span class="mkt-act">${you && stakes[a.slug] ? `<span class="mkt-mine">You ${money(stakes[a.slug])}</span>` : ""}<span class="mkt-btn">${canPick ? "Invest" : "View"}</span></span>`}
       </${isIndex ? "div" : "a"}>`;
     const status = !state ? "" : market.locked
-      ? "Picks are locked. New artists and a fresh $10Q drop Monday afternoon."
+      ? "Picks are locked. New artists and a fresh $10Q drop Tuesday afternoon."
       : state.confirmed
         ? `Your picks are confirmed and moving. Worth ${QDPlay.cash(state.value)} now.`
         : you && state.spent
@@ -46,7 +46,7 @@
     el.innerHTML = `
       <div class="mkt-head">
         <p class="play-label"><span>Artist Market</span><span class="mkt-state ${open ? "open" : ""}">${open ? "Open" : "Locked"}</span></p>
-        <p class="mkt-note">Every artist opened at $1.00Q on Monday and moves with their real YouTube views and Instagram followers, boosted ${market.boost}x.${market.updated_at ? ` Updated ${ago(market.updated_at)}.` : ""}${market.backers >= 5 ? ` ${market.backers} players this week.` : ""}</p>
+        <p class="mkt-note">Every artist opened at $1.00Q on Tuesday and moves with their real YouTube views and Instagram followers, boosted ${market.boost}x.${market.updated_at ? ` Updated ${ago(market.updated_at)}.` : ""}${market.backers >= 5 ? ` ${market.backers} players this week.` : ""}</p>
       </div>
       <div class="mkt">
         ${row(market.index, true)}

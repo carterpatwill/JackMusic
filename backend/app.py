@@ -559,7 +559,7 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
 @app.post("/api/play/confirm")
 def api_play_confirm(qd_session: Optional[str] = Cookie(default=None)):
     """Lock in this week's picks early. Picks nobody confirms still count at
-    the Sunday lock; confirmed ones simply can't be changed any more."""
+    the Monday lock; confirmed ones simply can't be changed any more."""
     user = _require_user(qd_session)
     week = db.latest_week()
     if play.is_locked(week):

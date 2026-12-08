@@ -1,11 +1,16 @@
 // Quigley Discovery front-end: fetches artists + real stats from the API
 // and renders the featured pick and the grid. No framework, no build step.
 
-// "Week of November 30th" from the week's Monday ("2026-11-30").
+// "Week of December 8th": the drop's Tuesday. Weeks up to 2026-12-07 are
+// stored under their Monday, so this shows the Tuesday on or after the key
+// (same as db.drop_date).
 function weekLabel(weekOf) {
-  const [y, m, d] = String(weekOf).split("-").map(Number);
-  if (!y || !m || !d) return "";
-  const month = new Date(Date.UTC(y, m - 1, d)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+  const [y, m, day] = String(weekOf).split("-").map(Number);
+  if (!y || !m || !day) return "";
+  const t = new Date(Date.UTC(y, m - 1, day));
+  t.setUTCDate(t.getUTCDate() + ((9 - t.getUTCDay()) % 7));
+  const d = t.getUTCDate();
+  const month = t.toLocaleString("en-US", { month: "long", timeZone: "UTC" });
   const th = d % 100 >= 11 && d % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[d % 10] || "th");
   return `Week of ${month} ${d}${th}`;
 }

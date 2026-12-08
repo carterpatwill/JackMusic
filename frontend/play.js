@@ -74,7 +74,17 @@
     return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "America/Los_Angeles" });
   }
 
-  // "Sunday, Dec 6": the last day picks can change.
+  // "Dec 8, 2026": the Tuesday a week dropped. Weeks up to 2026-12-07 are
+  // stored under their Monday, so it's the Tuesday on or after the key
+  // (same as db.drop_date). Show this, never the raw week_of.
+  function dropLabel(weekOf) {
+    const t = new Date(String(weekOf) + "T12:00:00Z");
+    if (isNaN(t)) return String(weekOf ?? "");
+    t.setUTCDate(t.getUTCDate() + ((9 - t.getUTCDay()) % 7));
+    return t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+
+  // "Monday, Dec 14": the last day picks can change.
   function lockDay(state) {
     const d = new Date(new Date(state.lock_at).getTime() - 60000);
     return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Los_Angeles" });
@@ -167,7 +177,7 @@
           <h3>This week's picks are locked</h3>
           <p>${stakeLine(a)}</p>
           ${a.stake ? `<div data-pick-trend></div>` : ""}
-          <p>New artists and a fresh $${state.budget}Q drop Monday afternoon.</p>
+          <p>New artists and a fresh $${state.budget}Q drop Tuesday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else if (state.confirmed) {
         body = `
@@ -257,7 +267,7 @@
   }
 
   // "Your pick since you invested": this one pick's Q$ value, a point a day
-  // from when it started (confirm or Sunday lock).
+  // from when it started (confirm or the weekly lock).
   async function drawPickTrend(el, slug, name) {
     let h;
     try { h = await api(`/api/portfolio/history?artist=${encodeURIComponent(slug)}`); } catch (e) { return; }
@@ -287,5 +297,5 @@
     });
   }
 
-  window.QDPlay = { api, esc, money, signedMoney, cash, signedCash, dir, spark, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, whenLabel, renderInvestBlock, LEVELS };
+  window.QDPlay = { api, esc, money, dropLabel, signedMoney, cash, signedCash, dir, spark, pct, lockDay, crowdLine, growthLine, stakesOf, indexFund, confirmPicks, picksLine, qTotals, whenLabel, renderInvestBlock, LEVELS };
 })();

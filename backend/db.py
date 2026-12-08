@@ -288,6 +288,15 @@ def latest_week():
     return weeks[0] if weeks else seed.CURRENT_WEEK
 
 
+def drop_date(week_of):
+    """The Tuesday a week went up. Drops moved to Tuesdays in Dec 2026; the
+    stored week_of keys stay as they were (weeks up to 2026-12-07 are keyed
+    by their Monday), so this is the Tuesday on or after the key. Show this
+    date, never the raw key."""
+    d = datetime.strptime(week_of, "%Y-%m-%d").date()
+    return d + timedelta(days=(1 - d.weekday()) % 7)
+
+
 # A trend compares the latest snapshot with one taken at least this long
 # before it, so "+X%" is a real week-over-week change no matter how often
 # Refresh is clicked. (Slightly under 7 days so a weekly refresh that runs a

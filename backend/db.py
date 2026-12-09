@@ -87,6 +87,10 @@ def _sqlite():
     return conn
 
 
+# ig_clicks (at the end of SCHEMA) logs every click on an artist's Instagram
+# link from the site: user_id when logged in, visitor_id a random id kept in
+# the browser. Keep SQL comments and semicolons out of SCHEMA: the Postgres
+# wrapper splits the script on semicolons.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS artists (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -168,10 +172,6 @@ CREATE TABLE IF NOT EXISTS investments (
     UNIQUE (user_id, artist_id)
 );
 
--- Every click on an artist's Instagram link from the site (invest page,
--- profile). user_id is set when the visitor was logged in; visitor_id is a
--- random id kept in their browser, so repeat clicks can be told apart.
--- A logged-in user's click on an artist unlocks that artist's stake box.
 CREATE TABLE IF NOT EXISTS ig_clicks (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     artist_id  INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE,

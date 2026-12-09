@@ -131,18 +131,18 @@ MUSIC_REELS = {
     "kadockartel": ["DfjJZ6EA_7L", "DgVsK52A_OP", "DeNEJFHA6Fa", "DdUbb7-gchX", "DdmcUSHAbo9"],
     "scotty-apex": ["DaViB-bB9e4", "DYoHH_rMkHy", "DSsIUu3kZF1", "DfKp7pyh2oa", "DW4IEEMGBGq"],
     "heartbleeder": ["DerNrWiiqFO", "DeZ3073iE9X", "Dc6pUxcCVTC", "DdhRiX6KPEN", "DdI9UiviPe4"],
-    "gerald-wicks": ["DdhHESspMsb", "DgQN_6DPpMh", "DehLGdgN4ZK", "DdtwaJRx33I", "DZ8VT6RCTBR", "DggZwKZxeC1"],
-    "icxn": ["DfVDDewtVqW", "DfNZE8UNcZm", "De7S61_Na-w", "DfuAbYctnT-", "Dfwe0XTNjB4"],
-    "drizzz": ["DgKGw98RMOW", "DgPTBrRRvcJ", "DcVdxGZxOMX", "DbaQ9a2RpFN", "Df38-tfR1TZ"],
+    "gerald-wicks": ["DdhHESspMsb", "DgQN_6DPpMh", "DehLGdgN4ZK", "DdtwaJRx33I", "Ddmeu9DOFG1", "DggZwKZxeC1"],
+    "icxn": ["DgTO1g7NQKg", "DgRJFMttCjI", "De7S61_Na-w", "DfuAbYctnT-", "DfP44DENEZz"],
+    "drizzz": ["DgKGw98RMOW", "Dgar21NxsXr", "DgPTBrRRvcJ", "Dge0KFsxcWF"],
     "elm-jack": ["De-F1S_MHDY", "DgA3-kJMEBz", "Dgfnju2RJd0", "DgiLNaux1pK", "DfvGKcnsNEi"],
-    "mynameisntjmack": ["Dbakrv8v7fU", "Df-SVeEyrQV", "DfaGCcixymt", "Dgf1z83yg9x", "DeH011ZvHqm"],
+    "mynameisntjmack": ["Df-SVeEyrQV", "DfYEHLLBnKj", "Dgf1z83yg9x", "DgE6WUQBWow", "Dfh-Lw0Bpf4"],
 }
 
 # A reel to show first in the homepage feed, ahead of the most-viewed order.
 # Only reels that play on other sites: check instagram.com/reel/<code>/embed
 # first (Lost Coop's 'in the hills' reel, Dde2e1iuqP_, only shows "Watch on
 # Instagram", so it's left out).
-FIRST_REELS = {"gerald-wicks": "DggZwKZxeC1", "mynameisntjmack": "DeH011ZvHqm", "elm-jack": "De-F1S_MHDY", "drizzz": "DgKGw98RMOW"}
+FIRST_REELS = {"gerald-wicks": "DggZwKZxeC1", "mynameisntjmack": "Df-SVeEyrQV", "elm-jack": "De-F1S_MHDY", "drizzz": "DgKGw98RMOW"}
 
 # Songs on each artist's record player (profile pages), on top of what the site
 # picks on its own (their most-viewed songs on YouTube, then newest): "add"

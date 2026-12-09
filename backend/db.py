@@ -167,6 +167,20 @@ CREATE TABLE IF NOT EXISTS investments (
     updated_at TEXT NOT NULL,
     UNIQUE (user_id, artist_id)
 );
+
+-- Every click on an artist's Instagram link from the site (invest page,
+-- profile). user_id is set when the visitor was logged in; visitor_id is a
+-- random id kept in their browser, so repeat clicks can be told apart.
+-- A logged-in user's click on an artist unlocks that artist's stake box.
+CREATE TABLE IF NOT EXISTS ig_clicks (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    artist_id  INTEGER NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+    user_id    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    visitor_id TEXT,
+    source     TEXT,
+    clicked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ig_clicks_artist ON ig_clicks(artist_id, clicked_at);
 """
 
 
@@ -602,7 +616,7 @@ def delete_user(user_id):
 def week_artists(week_of):
     conn = connect()
     rows = conn.execute(
-        "SELECT id, slug, name, invest_href, profile_href FROM artists "
+        "SELECT id, slug, name, invest_href, profile_href, instagram_url, is_featured FROM artists "
         "WHERE week_of = ? ORDER BY sort_order ASC",
         (week_of,),
     ).fetchall()
@@ -782,6 +796,60 @@ def pull_live():
     local.close()
     return len(artists), len(snaps), len(cache)
 
+# ----------------------------------------------------- Instagram clicks ----
+def record_ig_click(slug, user_id=None, visitor_id=None, source=None):
+    """Save one click on an artist's Instagram link. A repeat from the same
+    person on the same artist within 10 minutes isn't counted again."""
+    now = datetime.now(timezone.utc)
+    conn = connect()
+    a = conn.execute("SELECT id FROM artists WHERE slug = ?", (slug,)).fetchone()
+    if not a:
+        conn.close()
+        return False
+    who, arg = ("user_id = ?", user_id) if user_id else ("visitor_id = ?", visitor_id)
+    if arg:
+        recent = conn.execute(
+            f"SELECT 1 FROM ig_clicks WHERE artist_id = ? AND {who} AND clicked_at > ? LIMIT 1",
+            (a["id"], arg, (now - timedelta(minutes=10)).isoformat()),
+        ).fetchone()
+        if recent:
+            conn.close()
+            return True
+    conn.execute(
+        "INSERT INTO ig_clicks (artist_id, user_id, visitor_id, source, clicked_at) VALUES (?, ?, ?, ?, ?)",
+        (a["id"], user_id, (visitor_id or "")[:64] or None, (source or "")[:20] or None, now.isoformat()),
+    )
+    conn.commit()
+    conn.close()
+    return True
+
+
+def ig_unlocked_slugs(user_id):
+    """Slugs of every artist this user has clicked through to on Instagram."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT DISTINCT a.slug FROM ig_clicks c JOIN artists a ON a.id = c.artist_id WHERE c.user_id = ?",
+        (user_id,),
+    ).fetchall()
+    conn.close()
+    return {r["slug"] for r in rows}
+
+
+def ig_click_counts(week_of=None):
+    """Per artist for a week: total clicks, different people, logged-in people."""
+    week_of = week_of or latest_week()
+    conn = connect()
+    rows = conn.execute(
+        "SELECT a.slug, a.name, COUNT(c.id) AS clicks, "
+        "COUNT(DISTINCT COALESCE(CAST(c.user_id AS TEXT), c.visitor_id)) AS people, "
+        "COUNT(DISTINCT c.user_id) AS players "
+        "FROM artists a LEFT JOIN ig_clicks c ON c.artist_id = a.id "
+        "WHERE a.week_of = ? GROUP BY a.id, a.slug, a.name, a.sort_order ORDER BY a.sort_order",
+        (week_of,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
 
 if __name__ == "__main__":
     import sys
@@ -792,6 +860,15 @@ if __name__ == "__main__":
         load_dotenv()
     except ImportError:
         pass
+
+    if "--ig-clicks" in sys.argv:
+        # Instagram clicks from the site this week (USE_LIVE_DB=1 for the live site).
+        init_db()
+        wk = latest_week()
+        print(f"Instagram clicks from the site, week {wk}:")
+        for r in ig_click_counts(wk):
+            print(f"  {r['name']:<18} {r['clicks']:>4} clicks  {r['people']:>4} people  {r['players']:>4} players")
+        sys.exit(0)
 
     if "--pull-live" in sys.argv:
         n_a, n_s, n_c = pull_live()

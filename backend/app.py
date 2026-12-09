@@ -556,12 +556,43 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
         raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh $10Q next week.")
     if db.confirmed_at(user["id"], week):
         raise HTTPException(status_code=409, detail="You've confirmed your picks for this week, so they can't change.")
+    artists = db.week_artists(week)
     try:
-        stakes = play.validate_stakes(payload.stakes, db.week_artists(week))
+        stakes = play.validate_stakes(payload.stakes, artists)
+        current = {i["artist_id"]: i["amount"] for i in db.all_investments(user["id"]) if i["week_of"] == week}
+        play.check_unlocks(payload.stakes, artists, current, db.ig_unlocked_slugs(user["id"]))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     db.set_week_investments(user["id"], week, stakes)
     return play.week_state(user, week)
+
+
+class IgClickIn(BaseModel):
+    slug: str
+    visitor: Optional[str] = None
+    source: Optional[str] = None
+
+
+@app.post("/api/ig-click")
+def api_ig_click(payload: IgClickIn, qd_session: Optional[str] = Cookie(default=None)):
+    """A visitor clicked an artist's Instagram link on the site. Saved for the
+    engagement counts, and (when logged in) it unlocks that artist's stake box.
+    No Instagram API call."""
+    user = _current_user(qd_session)
+    if not db.record_ig_click(payload.slug, user["id"] if user else None, payload.visitor, payload.source):
+        raise HTTPException(status_code=404, detail="Unknown artist.")
+    return {"ok": True, "unlocked": sorted(db.ig_unlocked_slugs(user["id"])) if user else []}
+
+
+@app.get("/api/ig-clicks")
+def api_ig_clicks(request: Request, week: Optional[str] = None,
+                  x_admin_token: Optional[str] = Header(default=None)):
+    """Instagram clicks from the site per artist for a week (default: this
+    week): total clicks, different people, logged-in players. Admin only."""
+    if not _authorized(request, x_admin_token):
+        raise HTTPException(status_code=401, detail="Not authorized.")
+    wk = week or db.latest_week()
+    return {"week_of": wk, "artists": db.ig_click_counts(wk)}
 
 
 @app.post("/api/play/confirm")

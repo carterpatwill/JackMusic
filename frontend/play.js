@@ -157,6 +157,16 @@
     let state;
     try { state = await api("/api/play"); } catch (e) { el.remove(); return; }
     const cards = () => document.querySelectorAll(".option[data-q]");
+    const unlocked = () => new Set(state.ig_unlocked || []);
+    // A click on an artist's Instagram link (ig-click.js) unlocks them here.
+    window.addEventListener("qd:ig-click", (e) => {
+      if (!state || !state.user) return;
+      state.ig_unlocked = e.detail && e.detail.unlocked && e.detail.unlocked.length
+        ? e.detail.unlocked : [...unlocked(), e.detail.slug];
+      draw();
+      const m = el.querySelector("#play-msg");
+      if (m) m.textContent = "Unlocked. Pick a level below.";
+    });
     const draw = () => {
       const a = state.artists.find((x) => x.slug === slug);
       if (!a) { el.remove(); return; }
@@ -190,14 +200,27 @@
         const now = a.stake
           ? `You've put <b>${money(a.stake)}</b> into ${esc(a.name)}.`
           : `Listen first, then pick a level below to back ${esc(a.name)}.`;
+        // The Instagram gate: following (clicking through to) the artist
+        // unlocks their stake box; the featured artist also unlocks the index fund.
+        const open = unlocked().has(slug);
+        const feat = state.artists.find((x) => x.featured);
+        const idxOpen = !!feat && unlocked().has(feat.slug);
+        const igLink = (x, label) => `<a class="gate-btn" href="${esc(x.instagram_url)}" target="_blank" rel="noopener" data-ig-slug="${esc(x.slug)}" data-ig-from="invest">${esc(label)}</a>`;
+        const gate = open ? "" : (a.instagram_url
+          ? `<div class="q-gate">${igLink(a, `Follow ${a.name} on Instagram to unlock →`)}<p class="gate-note">It opens their Instagram in a new tab and unlocks your Q dollars here right away.</p></div>`
+          : "");
+        const indexBtn = idxOpen
+          ? `<button type="button" class="textlink" id="play-index">Index fund: $${state.index_fund_each}Q in all five</button>`
+          : `<span class="pf-small">Index fund ($${state.index_fund_each}Q in all five): ${feat && feat.slug !== slug && feat.instagram_url ? `follow <a class="textlink" href="${esc(feat.instagram_url)}" target="_blank" rel="noopener" data-ig-slug="${esc(feat.slug)}" data-ig-from="invest">${esc(feat.name)} on Instagram</a> to unlock it.` : feat ? `unlocks when you follow ${esc(feat.name)} on Instagram.` : "locked."}</span>`;
         body = `
           <h3>Back ${esc(a.name)} with Q dollars</h3>
           <p>${esc(rules)}</p>
           ${qTotals(state)}
           <p>${now}</p>
+          ${gate}
           <div class="links">
             ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
-            <button type="button" class="textlink" id="play-index">Index fund: $${state.index_fund_each}Q in all five</button>
+            ${indexBtn}
             ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
             ${numbersLink(a)}
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
@@ -215,6 +238,7 @@
         if (!slot) return;
         if (!state.user || ((state.locked || state.confirmed) && !picked)) { slot.innerHTML = ""; return; }
         if (picked) slot.innerHTML = `<span class="q-on">Your pick: ${money(n)}</span>`;
+        else if (!unlocked().has(slug) && !(state.locked || state.confirmed)) slot.innerHTML = `<span class="pf-small">Locked: follow ${esc(a.name)} on Instagram above to unlock.</span>`;
         else if (n > room) slot.innerHTML = `<span class="pf-small">Needs ${money(n)}. You have ${money(room)} left for ${esc(a.name)}.</span>`;
         else slot.innerHTML = `<button type="button" class="textlink" data-amt="${n}">Back with ${money(n)}</button>`;
       });

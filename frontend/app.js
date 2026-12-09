@@ -90,8 +90,8 @@ const REELS = {
   heartbleeder: "https://www.instagram.com/reel/DerNrWiiqFO/embed",
   "scotty-apex": "https://www.instagram.com/reel/DfKp7pyh2oa/embed",
   "gerald-wicks": "https://www.instagram.com/reel/DggZwKZxeC1/embed",
-  icxn: "https://www.instagram.com/p/DfVDDewtVqW/embed",
-  mynameisntjmack: "https://www.instagram.com/reel/DeH011ZvHqm/embed",
+  icxn: "https://www.instagram.com/reel/DgTO1g7NQKg/embed",
+  mynameisntjmack: "https://www.instagram.com/reel/Df-SVeEyrQV/embed",
   "elm-jack": "https://www.instagram.com/reel/De-F1S_MHDY/embed",
   drizzz: "https://www.instagram.com/reel/DgKGw98RMOW/embed",
 };

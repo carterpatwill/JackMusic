@@ -307,6 +307,27 @@ def validate_stakes(stakes, artists):
     return out
 
 
+def check_unlocks(stakes, artists, current, unlocked):
+    """The Instagram gate. Putting more Q dollars into an artist needs a click
+    through to that artist's Instagram first (`unlocked` = slugs this user has
+    clicked). The index fund (every artist at INDEX_FUND_EACH) only needs the
+    week's featured artist. `current` is {artist_id: dollars} already placed,
+    so picks made before the gate existed can stay as they are. Raises
+    ValueError with a message for the visitor."""
+    by_slug = {a["slug"]: a for a in artists}
+    featured = next((a for a in artists if a.get("is_featured")), None)
+    is_index = (len(stakes) == len(artists) and
+                all(v == INDEX_FUND_EACH for v in stakes.values()))
+    if is_index and featured and featured["slug"] in unlocked:
+        return
+    for slug, amount in (stakes or {}).items():
+        a = by_slug[slug]
+        if amount > current.get(a["id"], 0) and slug not in unlocked:
+            if is_index and featured:
+                raise ValueError(f"To unlock the index fund, follow {featured['name']} on Instagram first (button on their Invest page).")
+            raise ValueError(f"Follow {a['name']} on Instagram first to put Q dollars in (button on their Invest page).")
+
+
 def week_state(user=None, week_of=None, now=None):
     """Everything the Invest page and portfolio need for one week: each
     artist's crowd total, the user's stakes and their current play value."""
@@ -335,6 +356,8 @@ def week_state(user=None, week_of=None, now=None):
             "day_change": _money(stake * (mult - mult_day)),
             "invest_href": a["invest_href"] or "",
             "profile_href": a["profile_href"] or "",
+            "instagram_url": a.get("instagram_url") or "",
+            "featured": bool(a.get("is_featured")),
             "crowd_total": sum(crowd),
             "crowd_fans": len(crowd),
             "growth_pct": _r(detail["growth_pct"]),
@@ -365,6 +388,9 @@ def week_state(user=None, week_of=None, now=None):
         "value": _money(sum(a["value"] for a in out)),
         "day_change": _money(sum(a["day_change"] for a in out)),
         "artists": out,
+        # Artists whose Instagram this user has clicked through to (this
+        # unlocks their stake box; the featured one unlocks the index fund).
+        "ig_unlocked": sorted(db.ig_unlocked_slugs(user["id"])) if user else [],
         "user": public_user(user),
     }
 

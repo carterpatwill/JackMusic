@@ -225,6 +225,18 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   `backend/names.py` refuses profane/sexual/hateful names, site/staff names
   and artist names at sign-up; fix misses with `python -m backend.play
   --rename "Old" "New"` or `--hide "Name"` (add USE_LIVE_DB=1 for the live DB).
+- Instagram gate + click counts (`frontend/ig-click.js`, `ig_clicks` table,
+  `play.check_unlocks`): a logged-in player has to click through to an
+  artist's Instagram (button on the Invest page, or any of their Instagram
+  links on the profile) before they can put MORE Q dollars into that artist;
+  the index fund only needs the week's featured artist (`is_featured`).
+  Enforced in `POST /api/play`, so portfolio edits are gated too; picks made
+  before the gate stay, and lowering is always allowed. It cannot check that
+  they really followed (Instagram doesn't say), only that they clicked. Every
+  click (logged in or not, deduped per person per artist per 10 minutes) is
+  saved; read the weekly counts with `python -m backend.db --ig-clicks`
+  (add USE_LIVE_DB=1 for the live site) or `GET /api/ig-clicks` (admin token).
+  New profile pages need `<script src="/ig-click.js" defer>`.
 - `frontend/styles.css` — design tokens in `:root`; `--accent` drives theme.
 
 ## Conventions

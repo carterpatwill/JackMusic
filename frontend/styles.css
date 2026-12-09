@@ -378,6 +378,8 @@ a:hover { opacity: 0.8; }
 .play .links { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 15px; }
 .textlink { font: inherit; font-size: 15px; font-weight: 600; color: var(--green-deep); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .textlink.muted { color: var(--muted); }
+.gate-btn { display: inline-block; font-weight: 700; background: var(--green-deep); color: #FFFFFF !important; padding: 10px 18px; border-radius: 999px; text-decoration: none !important; }
+.gate-note { font-size: 14px; color: var(--muted); margin: 6px 0 0 0; }
 .play-msg { font-size: 14px; min-height: 1.2em; color: var(--muted); margin: 0; }
 .play-msg.err { color: #B3261E; }
 .play table { width: 100%; border-collapse: collapse; font-size: 15px; }

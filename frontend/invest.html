@@ -78,6 +78,7 @@
   </div>
 </div>
 
+<script src="/ig-click.js" defer></script>
 <script src="/play.js"></script>
 <script>
 // One Invest page for every artist: /invest.html?artist=<slug>.
@@ -101,8 +102,9 @@
       </div>`;
   }
 
-  function link(href, label, cls) {
-    return `<a class="go ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  function link(href, label, cls, igSlug) {
+    const ig = igSlug ? ` data-ig-slug="${esc(igSlug)}" data-ig-from="invest"` : "";
+    return `<a class="go ${cls}" href="${esc(href)}" target="_blank" rel="noopener"${ig}>${esc(label)}</a>`;
   }
 
   function render(a) {
@@ -117,7 +119,7 @@
         a.spotify_url ? link(a.spotify_url, "Open Spotify →", "primary") : `<span class="go soon">Coming soon</span>`),
       option(2, "Follow them",
         "Follows tell algorithms and labels that real people are paying attention.",
-        follow ? link(follow, a.instagram_url ? "Follow on Instagram →" : "Follow on Spotify →", "primary") : `<span class="go soon">Coming soon</span>`),
+        follow ? link(follow, a.instagram_url ? "Follow on Instagram →" : "Follow on Spotify →", "primary", a.instagram_url ? a.slug : "") : `<span class="go soon">Coming soon</span>`),
       option(3, "Share with a friend",
         "Word of mouth is how independent artists grow. Send them to someone who'd get it.",
         `<button type="button" class="go gold" id="share-btn">Share ${esc(a.name)}</button>`),

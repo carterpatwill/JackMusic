@@ -52,6 +52,15 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 
 ## Files
 
+- **Drops are on Tuesdays** (since the week of Dec 8, 2026; before that,
+  Mondays). Stored `week_of` keys were NOT migrated: weeks up to 2026-12-07
+  are keyed by their Monday, so never show a raw key. Show the drop date:
+  `db.drop_date()` / play.js `QDPlay.dropLabel()` / app.js `weekLabel()` /
+  archive.html (all = the Tuesday on or after the key). New weeks: set
+  `CURRENT_WEEK` to the Tuesday (e.g. "2026-12-15"). Q Dollars weeks open
+  Tuesday 00:00 and lock at the end of Monday, Pacific (`play.week_start` /
+  `lock_at`); weeks before `play.TUESDAY_WEEKS_FROM` keep the Monday open and
+  Sunday lock they were played with.
 - `backend/seed.py` — the artist roster + week metadata. **This is the file you
   edit to publish a new week.** Push it: on startup `db.init_db()` syncs seed.py
   into the DB (insert new slugs, update existing ones, never touch earlier

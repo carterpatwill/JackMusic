@@ -440,6 +440,8 @@ def get_artists_for_week(week_of=None):
                 "title_font": ar["title_font"],
                 "profile_href": ar["profile_href"] or "",
                 "invest_href": ar["invest_href"] or "",
+                "merch_url": ar["merch_url"] or "",
+                "tickets_url": ar["tickets_url"] or "",
                 "is_featured": bool(ar["is_featured"]),
                 "stats": stats,
             }

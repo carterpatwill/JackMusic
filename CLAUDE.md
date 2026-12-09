@@ -95,9 +95,10 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   section marked `data-bg-video` (homepage About + signup, Q Dollars, portfolio
   and archive tops) and behind each profile's top (profile-hero.js, which falls
   back to the silent Instagram reel when an artist has no video): a still
-  thumbnail that plays only while hovered (tap on phones), with sound once the
-  visitor has clicked anything on the page ("Click for sound" until then),
-  credited bottom right. Other pages: a different artist per section, shuffled
+  thumbnail that turns into the video on its own, muted, while on screen
+  (paused when scrolled away); "Click for sound" (or a click on the
+  background) turns sound on, and any other sound on the page (reel, Spotify,
+  record player) mutes it again. Credited bottom right. Other pages: a different artist per section, shuffled
   per visit (`data-bg-video="<slug>"` pins one). Videos: seed.py `BG_VIDEOS`
   (hand-picked ids, first one on the profile), else the artist's most-viewed
   uploads titled as a music video from the last 18 months.

@@ -87,7 +87,7 @@ ARTISTS = [
         "tag": 'UK Drill',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Drizzz was born in London, spent two years in Nigeria and now lives in Sydney. He first blew up off “Who's Dat,” released at 16 in 2025, and won Unearthed High, the Australian competition for the most talented high school artist. His age really stands out in the quality of his discography and the confidence in his vision, and he brings the UK drill sound to a place where nobody is making it on his level, because he actually grew up in London.",
+        "bio": "Drizzz was born in London, spent two years in Nigeria and now lives in Sydney. He first blew up off “Who's Dat,” released at 16 in 2025, and won Unearthed High, the Australian competition for the most talented high school artist. His age really stands out in the quality of his discography and the confidence in his vision. He brings the UK drill sound to a place where nobody's making that on his level.",
         "spotify_id": "1cr4aKJ1SFmSVZBbmukJB0",
         "youtube_url": "https://www.youtube.com/@drizzzfr",
         "instagram_url": "https://www.instagram.com/drizzzfr/",
@@ -173,7 +173,7 @@ BG_VIDEOS = {
     "scotty-apex": ["kKzkEpIrgyA"],                  # ESCAPE THE FATE PT. 2
     "gerald-wicks": ["oQpRYj7plio"],
     "icxn": ["oNcLj9DoPzQ"],
-    "drizzz": ["T8QbdsgGluU"],                       # LIVE
+    "drizzz": ["Q3c6uBkuckY"],                       # SMOKE
     "elm-jack": ["drk_GyOBRDo"],                     # walk u home
 }
 

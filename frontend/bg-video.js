@@ -1,13 +1,12 @@
-// An artist's music video behind a section, as a still photo (the video's
-// YouTube thumbnail) that starts playing, with sound, when you hover over it,
-// and goes back to the photo when you leave. Browsers only allow sound once
-// the visitor has clicked or tapped something on the page; until then it
-// plays muted with a "Click for sound" tag, and a click turns it on. On phones (no hover) a tap on the
-// section's background plays / stops it. Mark any section with
-// data-bg-video; each one on a page gets a different artist from this week
-// (shuffled per visit), or pin one with data-bg-video="<slug>". The video is
-// credited bottom right. Videos come from the saved YouTube uploads
-// (/api/bg-videos; no API calls).
+// An artist's music video behind a section. It plays on its own, muted, as
+// soon as the section is on screen (and pauses when it scrolls away); the
+// still thumbnail shows until it starts. For sound, click the "Click for
+// sound" tag or the section's background (again to mute). Any other sound on
+// the page (a reel, the Spotify box, the record player, the feed) mutes it.
+// Mark any section with data-bg-video; each one on a page gets a different
+// artist from this week (shuffled per visit), or pin one with
+// data-bg-video="<slug>". The video is credited bottom right. Videos come
+// from the saved YouTube uploads (/api/bg-videos; no API calls).
 (function () {
   const spots = [...document.querySelectorAll("[data-bg-video]")];
   const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,28 +80,41 @@
     el.classList.add("bgv-on");
     if (still) return;
 
-    let frame = null, timer = null, on = false;
+    let frame = null, timer = null, on = false, loud = false;
     const send = (func, args) => frame && frame.contentWindow &&
       frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: args || [] }), "*");
 
-    // Sound needs a click or tap somewhere on the page first (browser rule).
-    const clicked = () => !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
+    // Sound only comes from a click or tap on this section (browser rule).
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bgv-sound";
-    btn.textContent = matchMedia("(hover: none)").matches ? "🔊 Tap for sound" : "🔊 Click for sound";
+    const hint = matchMedia("(hover: none)").matches ? "🔊 Tap for sound" : "🔊 Click for sound";
+    btn.textContent = hint;
     el.appendChild(btn);
-    function sound() {
-      if (!on || !clicked()) { el.classList.add("bgv-muted"); return; }
+    function mute() {
+      loud = false;
+      send("mute");
+      el.classList.add("bgv-muted");
+      btn.textContent = hint;
+    }
+    function unmute() {
+      if (!on) return;
+      loud = true;
       send("unMute");
       send("setVolume", [70]);
       el.classList.remove("bgv-muted");
+      btn.textContent = "🔇 Mute";
       window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "bg-video" } }));
     }
-    btn.addEventListener("click", (e) => { e.stopPropagation(); sound(); });
-    // Another sound on the page (record player, etc.) stops this one.
-    window.addEventListener("qd:sound-start", (e) => { if (!e.detail || e.detail.from !== "bg-video") stop(); });
-    window.addEventListener("qd:stop-sounds", stop);
+    btn.addEventListener("click", (e) => { e.stopPropagation(); loud ? mute() : unmute(); });
+    // Clicking the background (not a link, button or field) toggles sound.
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, input, select, label, textarea")) return;
+      loud ? mute() : unmute();
+    });
+    // Another sound on the page (reel, Spotify, record player...) mutes it.
+    window.addEventListener("qd:sound-start", (e) => { if (!e.detail || e.detail.from !== "bg-video") mute(); });
+    window.addEventListener("qd:stop-sounds", mute);
 
     // Cover the section with the 16:9 video, cropping the overflow.
     function fit() {
@@ -111,6 +123,7 @@
       frame.style.width = Math.max(w, (h * 16) / 9) + "px";
       frame.style.height = Math.max(h, (w * 9) / 16) + "px";
     }
+    const moving = () => { if (on) { el.classList.add("bgv-moving", "bgv-muted"); } };
 
     function start() {
       if (on) return;
@@ -125,37 +138,27 @@
         fit();
         media.appendChild(frame);
         // Fade in once the player has had a moment to start.
-        frame.addEventListener("load", () => { timer = setTimeout(() => { if (on) { el.classList.add("bgv-moving"); sound(); } }, 900); });
+        frame.addEventListener("load", () => { timer = setTimeout(moving, 900); });
       } else {
         send("playVideo");
-        timer = setTimeout(() => { if (on) { el.classList.add("bgv-moving"); sound(); } }, 250);
+        timer = setTimeout(moving, 250);
       }
     }
     function stop() {
       if (!on) return;
       on = false;
       clearTimeout(timer);
-      el.classList.remove("bgv-moving");
+      el.classList.remove("bgv-moving", "bgv-muted");
       send("pauseVideo");
-      send("mute");
+      mute();
+      el.classList.remove("bgv-muted");
     }
 
     window.addEventListener("resize", fit);
-    const hover = window.matchMedia && matchMedia("(hover: hover)").matches;
-    if (hover) {
-      el.addEventListener("mouseenter", start);
-      el.addEventListener("mouseleave", stop);
-      // A click on the background while it plays turns the sound on.
-      el.addEventListener("click", (e) => {
-        if (!e.target.closest("a, button, input, select, label, textarea")) sound();
-      });
-    } else {
-      // Phones: tap the background (not a link, button or field) to play / stop.
-      el.addEventListener("click", (e) => {
-        if (e.target.closest("a, button, input, select, label, textarea")) return;
-        if (on) stop(); else start();
-      });
-    }
+    // Plays while on screen, pauses when scrolled away (saves data and CPU).
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => es.forEach((en) => (en.isIntersecting ? start() : stop())), { threshold: 0.15 }).observe(el);
+    } else start();
   }
 
   // Profile tops (profile-hero.js) mount their own artist's first video.

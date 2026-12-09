@@ -89,6 +89,11 @@ const REELS = {
   "kid-apollo": "https://www.instagram.com/p/DeZracvotyx/embed",
   heartbleeder: "https://www.instagram.com/reel/DerNrWiiqFO/embed",
   "scotty-apex": "https://www.instagram.com/reel/DfKp7pyh2oa/embed",
+  "gerald-wicks": "https://www.instagram.com/reel/DggZwKZxeC1/embed",
+  icxn: "https://www.instagram.com/p/DfVDDewtVqW/embed",
+  mynameisntjmack: "https://www.instagram.com/reel/DeH011ZvHqm/embed",
+  "elm-jack": "https://www.instagram.com/reel/De-F1S_MHDY/embed",
+  drizzz: "https://www.instagram.com/reel/DgKGw98RMOW/embed",
 };
 
 // Not usable here: Instagram blocks these from playing on other sites (it

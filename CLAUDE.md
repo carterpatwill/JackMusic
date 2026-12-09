@@ -86,9 +86,11 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (about the music, and checked to play on other sites; Instagram blocks
   embedding reels that use licensed music). Only one reel plays at a time.
   `GET /api/artist/{slug}/top-reels`, saved data only. **Add 5 for each new
-  week's artists** (else they get their top 5 by views). Profiles show the
-  hand-picked reel (app.js `REELS`) top right, with a flat Spotify player
-  under the text; profile-hero.js can play that reel behind the top section.
+  week's artists** (else they get their top 5 by views). Profiles no longer
+  show a reel box (removed Dec 2026, the owner didn't like it): the top has a
+  flat Spotify player under the text, and the background video is the music
+  video; profile-hero.js falls back to the silent reel (`data-reel-src`) when
+  an artist has no music video.
 - `frontend/bg-video.js` — an artist's YouTube music video behind any
   section marked `data-bg-video` (homepage About + signup, Q Dollars, portfolio
   and archive tops) and behind each profile's top (profile-hero.js, which falls
@@ -144,7 +146,10 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   views on recent Reels, saved per snapshot (`instagram.reel_views`).
 - `frontend/profile-blurb.js` — shows the artist's homepage blurb (seed.py
   `bio`, via `GET /api/artist/{slug}`) under "If you like" on each full
-  profile. New profile pages need the `data-artist-blurb` slot + this script.
+  profile. It also fills the `data-artist-trend` badge on each profile with the
+  artist's change in Q dollars since their week opened (`q_pct` from
+  `play.market()`, same number as the market board), not YouTube views.
+  New profile pages need the `data-artist-blurb` slot + this script.
 - `backend/refresh.py` — the ONLY place API keys are used. Spotify Client
   Credentials flow; YouTube resolves a channel id from the artist's video URL
   once and caches it on the artist row.
@@ -180,10 +185,9 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   `FIRST_REELS` can put one reel first.
 - Hot pick: `play.market()` marks the week's biggest gainer `hot` when it's up
   `HOT_MIN_PCT` (5%) or more; shown on the market rows and the feed.
-- `frontend/profile-phone.js` — profiles on phones: the Instagram reel leaves
-  the dark top section (which then ends at the record player) and becomes a
-  4th tile in the photo grid (2 x 2); tapping opens it full screen. New
-  profile pages need this script.
+- `frontend/profile-phone.js` — was the phone profile's 4th photo tile (the
+  profile reel). The reel box is gone from every profile, so it now does
+  nothing; new profile pages don't need it.
 - `frontend/touch.css` — phone/tablet-only rules (`hover: none` + coarse
   pointer), on every page: ~44px tap room for links and buttons (link rows on
   profiles are `.qd-links`), no rail arrows. The computer look is untouched.

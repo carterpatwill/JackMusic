@@ -89,7 +89,7 @@
       return Math.max(36, Math.min(76, Math.floor(room / (s.length * 0.92))));
     }
     const len = s.length >= 11 ? s.length : Math.max(...s.split(/\s+/).map((w) => w.length), 1);
-    return Math.max(26, Math.min(46, Math.floor((window.innerWidth - 110) / (len * 0.92))));
+    return Math.max(20, Math.min(46, Math.floor((window.innerWidth - 110) / (len * 0.92))));
   }
 
   // Sound: once turned on, it stays on while you scroll; the reel nearest the

@@ -1,7 +1,7 @@
 // Shows the artist's homepage blurb (from seed.py via /api/artist/{slug})
 // on their full profile, in the element marked data-artist-blurb, and the
-// real week-over-week YouTube views trend in data-artist-trend (hidden until
-// there is a snapshot about a week older than the latest one).
+// percent change in Q dollars (their market price since the week opened, as on
+// the Q Dollars board) in data-artist-trend.
 // Usage: <script src="/profile-blurb.js" data-slug="arze" defer></script>
 (function () {
   const slug = document.currentScript && document.currentScript.dataset.slug;
@@ -12,11 +12,11 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((a) => {
       if (el && a.bio) { el.textContent = a.bio; el.hidden = false; }
-      const st = a.stats || {};
-      const pct = st.views_trend_pct;
-      if (trend && st.has_youtube_data && pct !== null && pct !== undefined) {
+      const pct = a.q_pct;
+      if (trend && pct !== null && pct !== undefined) {
         const arrow = pct > 0 ? "↑" : pct < 0 ? "↓" : "→";
-        trend.textContent = `${arrow} ${pct > 0 ? "+" : ""}${pct}% views this week`;
+        trend.textContent = `${arrow} ${pct > 0 ? "+" : ""}${pct.toFixed(2)}% in Q dollars`;
+        trend.title = "How much this artist's Q dollar price has moved since their week opened";
         trend.style.display = "inline-flex";
       }
     })

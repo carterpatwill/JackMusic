@@ -4,15 +4,17 @@ Ported from the original design mockup. This is the real artist roster;
 the weekly stats (followers, popularity, subs) are NOT stored here — those
 are fetched live by refresh.py and written to the `snapshots` table.
 
-To publish a new week: set CURRENT_WEEK / CURRENT_WEEK_LABEL, replace ARTISTS
+To publish a new week: set CURRENT_WEEK (the drop's Tuesday, e.g.
+"2026-12-15"; weeks up to 2026-12-07 are keyed by their Monday and shown as
+the Tuesday) / CURRENT_WEEK_LABEL, replace ARTISTS
 with the new week's five (new slugs), then run `python -m backend.db --publish`
 and click Refresh in the UI. Earlier weeks stay in the database and show up in
 the archive (/archive.html). (`--reseed` wipes every week; avoid it once there
 is history you want to keep.)
 """
 
-CURRENT_WEEK = "2026-11-30"
-CURRENT_WEEK_LABEL = "Week of Nov 30, 2026"
+CURRENT_WEEK = "2026-12-07"
+CURRENT_WEEK_LABEL = "Week of Dec 8, 2026"
 
 # Site-level brand images (not tied to one artist)
 HERO_IMAGE = "4f12d7bf223e102db5eb1f722bebd02e.jpg"
@@ -29,90 +31,89 @@ _FONTS = {
 
 ARTISTS = [
     {
-        "slug": 'kid-apollo',
-        "name": 'Kid Apollo',
-        "tag": 'Experimental R&B',
+        "slug": 'gerald-wicks',
+        "name": 'Gerald Wicks',
+        "tag": 'Indie R&B',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Experimental R&B with really unique songwriting. Kid Apollo's album rollout for “I Let the Sun Back In” has been incredible, and the visuals are the standout. He's this week's featured pick, and worth your investment!",
-        "spotify_id": "13aNIXsYtPJ8kUmv9VgU7u",
-        "youtube_url": "https://www.youtube.com/channel/UCF1pT37_mDwA7d76KKyY3sg",
-        "instagram_url": "https://www.instagram.com/kidapollo/",
-        "card_photo": "c089a0c683ab9245d0d1bd0abfae77b0.jpg",
-        "title_font": _FONTS["vintage2"],
-        "profile_href": "/artist-kidapollo.html",
-        "invest_href": "/invest.html?artist=kid-apollo",
+        "bio": "Based in NYC, Gerald just released his debut project “in progress” an absolute master class. Modern R&B is a difficult space to break into but with a mix of high-quality and unique music and visuals, Gerald is able to build his world",
+        "spotify_id": "5DaV77n1eRat9PwktoVnPQ",
+        "youtube_url": "https://www.youtube.com/watch?v=oQpRYj7plio",
+        "instagram_url": "https://www.instagram.com/gerald_wicks/",
+        "card_photo": "54a54174f2ca5ef6ecf27f4060a357af.jpg",
+        "title_font": _FONTS["sorean"],
+        "profile_href": "/artist-geraldwicks.html",
+        "invest_href": "/invest.html?artist=gerald-wicks",
         "is_featured": 1,
         "sort_order": 0,
     },
     {
-        "slug": 'lost-coop',
-        "name": 'Lost Coop',
-        "tag": 'Indie',
+        "slug": 'icxn',
+        "name": 'ICXN',
+        "tag": 'Hip-Hop/R&B',
         "tag_color": "#1F4024",
         "tag_bg": "rgba(31,64,36,0.14)",
-        "bio": "Lost Coop is an indie artist and producer. His music speaks for itself and is the standout. His DIY content meshes really well with his alternative sound. His unique sound caught my attention, and I'm fully invested in Lost Coop.",
-        "spotify_id": "1nOfF92GHnAwizqtGPO7pl",
-        "youtube_url": "https://www.youtube.com/channel/UCXmQSo_dPl1sPPycoDrWzJw",
-        "instagram_url": "https://www.instagram.com/lostcoop/",
-        "card_photo": "9bbdc404bc94ff3d3a5c4a4c5d1b4fdf.jpg",
-        "title_font": _FONTS["armyrust"],
-        "profile_href": "/artist-lostcoop.html",
-        "invest_href": "/invest.html?artist=lost-coop",
+        "bio": "London based artist ICXN is going to be a global superstar. His most recent album Tenki exploded the title track  The title Track Tenki samples a a traditional Sierra Leonean Krio melody, his mother used to sing. ICXN’s sierra leonean roots have made him a star in the country recently traveling to preform a sold out show there, and adding other sierra leonean british artist and movie star Idris elba",
+        "spotify_id": "4sSWCS9Anbnw2MCtWW9LOj",
+        "youtube_url": "https://www.youtube.com/watch?v=oNcLj9DoPzQ",
+        "instagram_url": "https://www.instagram.com/icxn/",
+        "card_photo": "95ea79b9559e24ddc5266f409f1d8895.jpg",
+        "title_font": _FONTS["sorean"],
+        "profile_href": "/artist-icxn.html",
+        "invest_href": "/invest.html?artist=icxn",
         "is_featured": 0,
         "sort_order": 1,
     },
     {
-        "slug": 'kadockartel',
-        "name": 'KadoCKartel',
-        "tag": 'Hyper Pop',
+        "slug": 'mynameisntjmack',
+        "name": 'Mynameisntjmack',
+        "tag": 'Hip Hop/Rap',
         "tag_color": "#5C7A4A",
         "tag_bg": "rgba(140,168,110,0.18)",
-        "bio": 'Toronto underground scene, very much inspired by the 2hollis hyperpop internet wave and doing it well. Great visuals and increasingly good quality. I’m invested all the way up to step three with KadoCKartel.',
-        "spotify_id": "5gLrfTLOBDwaGWwkfG9JOv",
-        "youtube_url": "https://youtu.be/VQWRP6Prse0",
-        "instagram_url": "https://www.instagram.com/kadockartel/",
-        "tiktok_url": "https://www.tiktok.com/@thankgodigotswag",
-        "card_photo": "f849f205c87674af6af3254e8af34b25.jpg",
-        "title_font": _FONTS["papernotes"],
-        "profile_href": "/artist-kadockartel.html",
-        "invest_href": "/invest.html?artist=kadockartel",
+        "bio": "Mynameisntjmack is not new to this. He's been releasing great music for the better part of 7 years, and he's got a smooth flow. Now in a new era since cutting his hair to show off his face, he's coming out into who he is as an artist.",
+        "spotify_id": "7HY1ISUuRotG01FVu0PKWh",
+        "youtube_url": "",
+        "instagram_url": "https://www.instagram.com/mynameisntjmack/",
+        "card_photo": "82f817fc4fbcc257635756a97d7b3555.jpg",
+        "title_font": _FONTS["sorean"],
+        "profile_href": "/artist-mynameisntjmack.html",
+        "invest_href": "/invest.html?artist=mynameisntjmack",
+        "is_featured": 0,
+        "sort_order": 4,
+    },
+    {
+        "slug": 'drizzz',
+        "name": 'Drizzz',
+        "tag": 'UK Drill',
+        "tag_color": "#2F7A1A",
+        "tag_bg": "rgba(79,145,48,0.16)",
+        "bio": "Drizzz was born in London, spent two years in Nigeria and now lives in Sydney. He first blew up off “Who's Dat,” released at 16 in 2025, and won Unearthed High, the Australian competition for the most talented high school artist. His age really stands out in the quality of his discography and the confidence in his vision, and he brings the UK drill sound to a place where nobody is making it on his level, because he actually grew up in London.",
+        "spotify_id": "1cr4aKJ1SFmSVZBbmukJB0",
+        "youtube_url": "https://www.youtube.com/@drizzzfr",
+        "instagram_url": "https://www.instagram.com/drizzzfr/",
+        "card_photo": "1bf070a91fb10c348207435b81a8a6ee.jpg",
+        "title_font": _FONTS["adventure"],
+        "profile_href": "/artist-drizzz.html",
+        "invest_href": "/invest.html?artist=drizzz",
         "is_featured": 0,
         "sort_order": 2,
     },
     {
-        "slug": 'scotty-apex',
-        "name": 'Scotty Apex',
-        "tag": 'Alternative Rap',
+        "slug": 'elm-jack',
+        "name": 'Elm Jack',
+        "tag": 'Indie',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": 'Scotty hails from the Midwest and is the second Indiana-based artist I’ve covered. Something’s in the air. Scotty’s got catchy melodies, great hooks and a well put together visual identity. Scotty looks clean, polished and label backed as an independent artist. That’s why I am investing in him.',
-        "spotify_id": "55etRB3o03gVbdxxfWMsLs",
-        "youtube_url": "https://youtu.be/f-XYpu7gYuw",
-        "instagram_url": "https://www.instagram.com/scotty.apex/",
-        "card_photo": "8220d286c5af0b0eb942320ae2f26f1b.jpg",
-        "title_font": _FONTS["sorean"],
-        "profile_href": "/artist-scottyapex.html",
-        "invest_href": "/invest.html?artist=scotty-apex",
+        "bio": "Elm Jack is an indie group of two sons who had the idea to make music together, with their dads as the face of the operation. It's a super unique mix of R&B and indie, all really high quality and eye-catching, and that's why they're going to blow up.",
+        "spotify_id": "6cqD9al5Ez8vsr8eFDor7c",
+        "youtube_url": "https://www.youtube.com/channel/UCUuKwUlKZ4kXeiskchEulgQ",
+        "instagram_url": "https://www.instagram.com/elmjackelmjack/",
+        "card_photo": "458aab6ce26a26d0a1ea69d6d5a5feba.jpg",
+        "title_font": _FONTS["vintage2"],
+        "profile_href": "/artist-elmjack.html",
+        "invest_href": "/invest.html?artist=elm-jack",
         "is_featured": 0,
         "sort_order": 3,
-    },
-    {
-        "slug": 'heartbleeder',
-        "name": 'heartbleeder',
-        "tag": 'Alternative UK Rap',
-        "tag_color": "#1F4024",
-        "tag_bg": "rgba(31,64,36,0.14)",
-        "bio": 'British alternative rap/pop duo with a fun UK sound that’s trendy right now. Her high melodies and chorus vocals mesh well with his rap flows. Unique creative direction and an overall really fun vibe.',
-        "spotify_id": "50ILRM1ASU9bh0NxSCiLih",
-        "youtube_url": "https://youtu.be/syJbCNgYo_E",
-        "instagram_url": "https://www.instagram.com/heartbleeder/",
-        "card_photo": "cad02cf3ba98530b593c687123a0b0fe.jpg",
-        "title_font": _FONTS["adventure"],
-        "profile_href": "/artist-heartbleeder.html",
-        "invest_href": "/invest.html?artist=heartbleeder",
-        "is_featured": 0,
-        "sort_order": 4,
     },
 ]
 
@@ -130,13 +131,18 @@ MUSIC_REELS = {
     "kadockartel": ["DfjJZ6EA_7L", "DgVsK52A_OP", "DeNEJFHA6Fa", "DdUbb7-gchX", "DdmcUSHAbo9"],
     "scotty-apex": ["DaViB-bB9e4", "DYoHH_rMkHy", "DSsIUu3kZF1", "DfKp7pyh2oa", "DW4IEEMGBGq"],
     "heartbleeder": ["DerNrWiiqFO", "DeZ3073iE9X", "Dc6pUxcCVTC", "DdhRiX6KPEN", "DdI9UiviPe4"],
+    "gerald-wicks": ["DdhHESspMsb", "DgQN_6DPpMh", "DehLGdgN4ZK", "DdtwaJRx33I", "DZ8VT6RCTBR", "DggZwKZxeC1"],
+    "icxn": ["DfVDDewtVqW", "DfNZE8UNcZm", "De7S61_Na-w", "DfuAbYctnT-", "Dfwe0XTNjB4"],
+    "drizzz": ["DgKGw98RMOW", "DgPTBrRRvcJ", "DcVdxGZxOMX", "DbaQ9a2RpFN", "Df38-tfR1TZ"],
+    "elm-jack": ["De-F1S_MHDY", "DgA3-kJMEBz", "Dgfnju2RJd0", "DgiLNaux1pK", "DfvGKcnsNEi"],
+    "mynameisntjmack": ["Dbakrv8v7fU", "Df-SVeEyrQV", "DfaGCcixymt", "Dgf1z83yg9x", "DeH011ZvHqm"],
 }
 
 # A reel to show first in the homepage feed, ahead of the most-viewed order.
 # Only reels that play on other sites: check instagram.com/reel/<code>/embed
 # first (Lost Coop's 'in the hills' reel, Dde2e1iuqP_, only shows "Watch on
 # Instagram", so it's left out).
-FIRST_REELS = {}
+FIRST_REELS = {"gerald-wicks": "DggZwKZxeC1", "mynameisntjmack": "DeH011ZvHqm", "elm-jack": "De-F1S_MHDY", "drizzz": "DgKGw98RMOW"}
 
 # Songs on each artist's record player (profile pages), on top of what the site
 # picks on its own (their most-viewed songs on YouTube, then newest): "add"
@@ -149,6 +155,10 @@ SONG_PICKS = {
     "kadockartel": {"add": ["Kiss N Tell"]},
     "scotty-apex": {"add": ["ESCAPE THE FATE Pt. 2"]},
     "heartbleeder": {"add": ["piss off"]},
+    "gerald-wicks": {"add": ["CHOOSE YOU", "Here we go again", "No Better", "Something2u", "Radio Silence", "Talk Nice", "I get it, i get it"]},
+    "icxn": {"add": ["Tenki", "Mummy's Prayer", "Pic more"]},
+    "drizzz": {"add": ["SMOKE", "Who's Dat!"]},
+    "elm-jack": {"add": ["walk u home", "2010 SOUR DIESEL"]},
 }
 
 # YouTube music videos behind the profile top and other pages' sections
@@ -161,6 +171,10 @@ BG_VIDEOS = {
     "heartbleeder": ["syJbCNgYo_E"],                 # piss off (feat. N4T)
     "kadockartel": ["VQWRP6Prse0"],                  # Kiss N Tell
     "scotty-apex": ["kKzkEpIrgyA"],                  # ESCAPE THE FATE PT. 2
+    "gerald-wicks": ["oQpRYj7plio"],
+    "icxn": ["oNcLj9DoPzQ"],
+    "drizzz": ["T8QbdsgGluU"],                       # LIVE
+    "elm-jack": ["drk_GyOBRDo"],                     # walk u home
 }
 
 # Each artist's Apple Music artist id (music.apple.com/us/artist/<name>/<id>),
@@ -171,6 +185,7 @@ APPLE_MUSIC_IDS = {
     "kid-apollo": 1296091045, "lost-coop": 1483788180, "kadockartel": 1709670203,
     "scotty-apex": 1094752333, "heartbleeder": 1862162501, "arze": 1811294417,
     "doov": 1356315240, "ian-bolen": 1502953579, "themba": 1645549963, "tomb": 1508561866,
+    "gerald-wicks": 1238738941, "icxn": 1773203676, "elm-jack": 1790049425, "drizzz": 1809611049,
 }
 
 # Q Dollars market tickers (the short symbol on the market board and in
@@ -180,4 +195,5 @@ TICKERS = {
     "kid-apollo": "APLO", "lost-coop": "COOP", "kadockartel": "KADO",
     "scotty-apex": "APEX", "heartbleeder": "HBLD", "arze": "ARZE",
     "doov": "DOOV", "ian-bolen": "BOLN", "themba": "THMB", "tomb": "TOMB",
+    "gerald-wicks": "GRLD", "icxn": "ICXN", "elm-jack": "ELMJ", "drizzz": "DRZZ",
 }

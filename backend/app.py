@@ -182,8 +182,16 @@ def api_artist(slug: str):
         (x["stats"] for x in db.get_artists_for_week(a["week_of"]) if x["slug"] == slug),
         None,
     )
+    # How far the artist's Q dollar price has moved since their week opened
+    # (the same number as the Q Dollars market board; saved snapshots only).
+    q_pct = None
+    try:
+        row = next((x for x in play.market(a["week_of"])["artists"] if x["slug"] == slug), None)
+        q_pct = row["week_pct"] if row else None
+    except Exception:  # noqa: BLE001
+        pass
     return {"slug": a["slug"], "name": a["name"], "week_of": a["week_of"],
-            "bio": a.get("bio") or "", "stats": stats}
+            "bio": a.get("bio") or "", "stats": stats, "q_pct": q_pct}
 
 
 @app.get("/api/artist/{slug}/top-reels")

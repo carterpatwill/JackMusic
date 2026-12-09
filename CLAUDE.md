@@ -154,6 +154,17 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
 - `backend/refresh.py` — the ONLY place API keys are used. Spotify Client
   Credentials flow; YouTube resolves a channel id from the artist's video URL
   once and caches it on the artist row.
+- Merch + concerts: seed.py `LINKS` ({slug: merch_url / tickets_url}) is
+  applied to every artist of any week on startup (db.sync_seed); the invest
+  page shows "Coming soon" when empty. Web search finds nothing for these
+  small acts: read each artist's own link-in-bio page (Instagram bio link,
+  Linktree, hoo.be, their site) and only add links you can open and confirm.
+  Re-check every artist when a new week drops.
+- API quota meter (`usage.note`, `python -m backend.usage`, admin
+  `GET /api/usage`): counts YouTube units (10k/day) and Instagram calls
+  (200/hour), emails the owner at 70%, stops that service at 90% until the
+  window resets. Needs RESEND_API_KEY + NOTIFY_EMAIL on Render. Spotify
+  429 blocks also email.
 - `backend/lastfm.py` — Last.fm listeners + scrobbles per snapshot
   (`LASTFM_API_KEY`). Matched by name; seed.py `lastfm_name` overrides.
 - `backend/spotify.py` — the Spotify data this tier DOES return: artist image +

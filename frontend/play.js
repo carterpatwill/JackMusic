@@ -136,7 +136,7 @@
 
   // "Q Dollars invested $7Q   Q Dollars left to invest $3Q" (or worth now, once locked).
   function qTotals(state) {
-    const second = state.locked || state.confirmed
+    const second = state.locked || (state.confirmed && !state.left)
       ? `<span>Worth now <b>${money(state.value)}</b></span>`
       : `<span>Q Dollars left to invest <b>${money(state.left)}</b></span>`;
     return `<div class="q-totals"><span>Q Dollars invested <b>${money(state.spent)}</b></span>${second}</div>`;
@@ -189,11 +189,12 @@
           ${a.stake ? `<div data-pick-trend></div>` : ""}
           <p>New artists and a fresh $${state.budget}Q drop Tuesday afternoon.</p>
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
-      } else if (state.confirmed) {
+      } else if (state.confirmed && !(state.left > 0 && !a.stake)) {
         body = `
           <h3>Your picks are confirmed</h3>
           ${qTotals(state)}
           <p>${stakeLine(a)}</p>
+          ${state.left > 0 ? `<p>You still have <b>${money(state.left)}</b> to put into artists you haven't picked yet.</p>` : ""}
           ${a.stake ? `<div data-pick-trend></div>` : ""}
           <div class="links"><a class="textlink" href="/portfolio.html">Your portfolio →</a></div>`;
       } else {
@@ -213,14 +214,15 @@
           ? `<button type="button" class="textlink" id="play-index">Index fund: $${state.index_fund_each}Q in all five</button>`
           : `<span class="pf-small">Index fund ($${state.index_fund_each}Q in all five): ${feat && feat.slug !== slug && feat.instagram_url ? `follow <a class="textlink" href="${esc(feat.instagram_url)}" target="_blank" rel="noopener" data-ig-slug="${esc(feat.slug)}" data-ig-from="invest">${esc(feat.name)} on Instagram</a> to unlock it.` : feat ? `unlocks when you follow ${esc(feat.name)} on Instagram.` : "locked."}</span>`;
         body = `
-          <h3>Back ${esc(a.name)} with Q dollars</h3>
+          <h3>${state.confirmed ? `Put your leftover Q dollars into ${esc(a.name)}` : `Back ${esc(a.name)} with Q dollars`}</h3>
           <p>${esc(rules)}</p>
+          ${state.confirmed ? `<p>Your confirmed picks stay as they are. Anything you add now starts growing right away.</p>` : ""}
           ${qTotals(state)}
           <p>${now}</p>
           ${gate}
           <div class="links">
-            ${state.spent ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
-            ${indexBtn}
+            ${state.spent && !state.confirmed ? `<button type="button" class="textlink confirm-link" id="play-confirm">Confirm my picks</button>` : ""}
+            ${state.confirmed ? "" : indexBtn}
             ${a.stake ? `<button type="button" class="textlink muted" data-amt="0">Take it out</button>` : ""}
             ${numbersLink(a)}
             <a class="textlink muted" href="/portfolio.html">Your portfolio →</a>
@@ -236,9 +238,10 @@
         const picked = a.stake === n;
         card.classList.toggle("q-picked", picked);
         if (!slot) return;
-        if (!state.user || ((state.locked || state.confirmed) && !picked)) { slot.innerHTML = ""; return; }
+        const addMore = state.confirmed && !a.stake && state.left > 0;
+        if (!state.user || ((state.locked || (state.confirmed && !addMore)) && !picked)) { slot.innerHTML = ""; return; }
         if (picked) slot.innerHTML = `<span class="q-on">Your pick: ${money(n)}</span>`;
-        else if (!unlocked().has(slug) && !(state.locked || state.confirmed)) slot.innerHTML = `<span class="pf-small">Locked: follow ${esc(a.name)} on Instagram above to unlock.</span>`;
+        else if (!unlocked().has(slug) && !state.locked) slot.innerHTML = `<span class="pf-small">Locked: follow ${esc(a.name)} on Instagram above to unlock.</span>`;
         else if (n > room) slot.innerHTML = `<span class="pf-small">Needs ${money(n)}. You have ${money(room)} left for ${esc(a.name)}.</span>`;
         else slot.innerHTML = `<button type="button" class="textlink" data-amt="${n}">Back with ${money(n)}</button>`;
       });

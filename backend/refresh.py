@@ -90,7 +90,14 @@ def channel_id_from_url(api_key, url):
     return _yt_channel_id_from_video(api_key, vid) if vid else None
 
 
+def _yt_guard():
+    if usage.is_blocked("youtube"):
+        raise RefreshError("YouTube is paused at 90% of the daily quota.")
+    usage.note("youtube", 1)
+
+
 def _yt_channel_id_from_video(api_key, video_id):
+    _yt_guard()
     resp = requests.get(
         YT_VIDEOS_URL,
         params={"part": "snippet", "id": video_id, "key": api_key},
@@ -104,6 +111,7 @@ def _yt_channel_id_from_video(api_key, video_id):
 
 
 def _yt_channel_stats(api_key, channel_id):
+    _yt_guard()
     resp = requests.get(
         YT_CHANNELS_URL,
         params={"part": "statistics", "id": channel_id, "key": api_key},

@@ -48,6 +48,7 @@ def _graph(path, **params):
     usage.require_live("Instagram")
     if usage.is_blocked("instagram"):
         raise InstagramError("Paused after an Instagram rate limit; retrying shortly.")
+    usage.note("instagram")
     params["access_token"] = os.environ["IG_ACCESS_TOKEN"]
     r = requests.get(f"{GRAPH}/{path}", params=params, timeout=TIMEOUT)
     data = r.json() if r.content else {}

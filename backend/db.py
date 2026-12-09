@@ -230,6 +230,15 @@ def _migrate(conn):
         # Name to look up on Last.fm when it differs from the display name
         # (seed.py "lastfm_name"); NULL = use the artist's name.
         conn.execute("ALTER TABLE artists ADD COLUMN lastfm_name TEXT")
+    if "started_at" not in _columns(conn, "investments"):
+        # When this one pick started growing. NULL = the week's confirm / lock
+        # time (every pick before this existed). Picks added AFTER the user
+        # confirmed get their own time so they can't be backdated.
+        conn.execute("ALTER TABLE investments ADD COLUMN started_at TEXT")
+    for col in ("merch_url", "tickets_url"):
+        # Hand-checked links from seed.py; NULL = the invest page says "Coming soon".
+        if col not in _columns(conn, "artists"):
+            conn.execute(f"ALTER TABLE artists ADD COLUMN {col} TEXT")
     conn.commit()
 
 
@@ -252,6 +261,12 @@ def sync_seed(conn):
             f"INSERT INTO artists ({cols}) VALUES ({vals}) "
             f"ON CONFLICT(slug) DO UPDATE SET {updates}",
             row,
+        )
+    # Hand-checked merch / ticket links for ANY week's artist (seed.LINKS).
+    for slug, links in getattr(seed, "LINKS", {}).items():
+        conn.execute(
+            "UPDATE artists SET merch_url = :m, tickets_url = :t WHERE slug = :s",
+            {"m": links.get("merch_url"), "t": links.get("tickets_url"), "s": slug},
         )
     conn.commit()
     return sum(1 for a in seed.ARTISTS if a["slug"] not in existing)
@@ -659,17 +674,23 @@ def confirm_week(user_id, week_of):
     conn.close()
 
 
-def set_week_investments(user_id, week_of, stakes):
-    """Replace a user's split for one week. stakes: {artist_id: dollars}."""
+def set_week_investments(user_id, week_of, stakes, new_started=None):
+    """Replace a user's split for one week. stakes: {artist_id: dollars}.
+    Picks that already existed keep their started_at; brand-new picks get
+    `new_started` (set when the user had already confirmed, else None)."""
     now = datetime.now(timezone.utc).isoformat()
     conn = connect()
+    old = {r["artist_id"]: r["started_at"] for r in conn.execute(
+        "SELECT artist_id, started_at FROM investments WHERE user_id = ? AND week_of = ?",
+        (user_id, week_of)).fetchall()}
     conn.execute("DELETE FROM investments WHERE user_id = ? AND week_of = ?", (user_id, week_of))
     for artist_id, amount in stakes.items():
         if amount > 0:
             conn.execute(
-                "INSERT INTO investments (user_id, artist_id, week_of, amount, updated_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (user_id, artist_id, week_of, amount, now),
+                "INSERT INTO investments (user_id, artist_id, week_of, amount, updated_at, started_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (user_id, artist_id, week_of, amount, now,
+                 old[artist_id] if artist_id in old else new_started),
             )
     conn.commit()
     conn.close()
@@ -677,7 +698,7 @@ def set_week_investments(user_id, week_of, stakes):
 
 def all_investments(user_id=None):
     """Every stake (optionally one user's), with the investor's public name."""
-    sql = ("SELECT i.user_id, i.artist_id, i.week_of, i.amount, u.display_name, "
+    sql = ("SELECT i.user_id, i.artist_id, i.week_of, i.amount, i.started_at, u.display_name, "
            "u.on_leaderboard FROM investments i JOIN users u ON u.id = i.user_id")
     params = ()
     if user_id is not None:

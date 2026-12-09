@@ -176,6 +176,15 @@ def start_for(user_id, week_of, confirms):
     return min(_parse(c), lock) if c else lock
 
 
+def pick_start(row, confirms):
+    """When ONE pick starts growing: its own started_at (picks added after the
+    user confirmed), else the week's confirm / lock time."""
+    s = row.get("started_at")
+    if s:
+        return min(_parse(s), lock_at(row["week_of"]))
+    return start_for(row["user_id"], row["week_of"], confirms)
+
+
 def growth(points, start, close):
     """Blended growth for one pick, from `start` (confirm or lock) to `close`
     (the latest daily close). points: [(captured_at, youtube_views,
@@ -342,11 +351,13 @@ def week_state(user=None, week_of=None, now=None):
     close = now  # the market never closes: values move with every snapshot
 
     mine ={i["artist_id"]: i["amount"] for i in stakes if user and i["user_id"] == user["id"]}
+    mine_start = {i["artist_id"]: pick_start(i, confirms) for i in stakes if user and i["user_id"] == user["id"]}
     out = []
     for a in artists:
-        mult, status, detail = growth(series[a["id"]], start, close)
+        st = mine_start.get(a["id"], start)
+        mult, status, detail = growth(series[a["id"]], st, close)
         day_ago = close - timedelta(hours=24)
-        mult_day = growth(series[a["id"]], start, day_ago)[0] if day_ago > start else 1.0
+        mult_day = growth(series[a["id"]], st, day_ago)[0] if day_ago > st else 1.0
         crowd = [i["amount"] for i in stakes if i["artist_id"] == a["id"]]
         stake = mine.get(a["id"], 0)
         out.append({
@@ -411,7 +422,7 @@ def _valued(rows, now=None):
     close = now or datetime.now(timezone.utc)
     cache = {}
     for r in rows:
-        start = start_for(r["user_id"], r["week_of"], confirms)
+        start = pick_start(r, confirms)
         key = (r["artist_id"], start)
         if key not in cache:
             day_ago = close - timedelta(hours=24)
@@ -467,8 +478,8 @@ def portfolio_history(user, now=None, artist_id=None):
     if not rows:
         return {"points": [], "first_start": None, "snapshot_every_hours": SNAPSHOT_EVERY_HOURS}
     confirms = db.all_confirmations(user["id"])
-    starts = {r["week_of"]: start_for(user["id"], r["week_of"], confirms) for r in rows}
-    first = min(starts.values())
+    starts = [pick_start(r, confirms) for r in rows]
+    first = min(starts)
     meta = {"first_start": first.isoformat(), "snapshot_every_hours": SNAPSHOT_EVERY_HOURS}
     if now < first:
         return {"points": [], **meta}
@@ -476,8 +487,7 @@ def portfolio_history(user, now=None, artist_id=None):
 
     def point(t):
         put_in, value = 0, 0.0
-        for r in rows:
-            start = starts[r["week_of"]]
+        for r, start in zip(rows, starts):
             if start > t:
                 continue
             put_in += r["amount"]

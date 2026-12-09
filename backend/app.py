@@ -21,6 +21,7 @@ localhost only (fine for local dev).
 import os
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import BackgroundTasks, Cookie, FastAPI, Header, HTTPException, Request, Response
@@ -35,7 +36,7 @@ try:
 except ImportError:  # dotenv optional at runtime
     pass
 
-from . import db, history, names, newsletter, play, refresh, spotify
+from . import db, history, names, newsletter, play, refresh, spotify, usage
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
 FRONTEND = os.path.join(ROOT, "frontend")
@@ -554,8 +555,7 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
     week = db.latest_week()
     if play.is_locked(week):
         raise HTTPException(status_code=409, detail="This week's picks are locked. New artists and a fresh $10Q next week.")
-    if db.confirmed_at(user["id"], week):
-        raise HTTPException(status_code=409, detail="You've confirmed your picks for this week, so they can't change.")
+    confirmed = bool(db.confirmed_at(user["id"], week))
     artists = db.week_artists(week)
     try:
         stakes = play.validate_stakes(payload.stakes, artists)
@@ -563,7 +563,14 @@ def api_play_set(payload: PlayIn, qd_session: Optional[str] = Cookie(default=Non
         play.check_unlocks(payload.stakes, artists, current, db.ig_unlocked_slugs(user["id"]))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    db.set_week_investments(user["id"], week, stakes)
+    if confirmed:
+        # Confirmed picks are final, but Q dollars you haven't used can still
+        # go into artists you haven't picked yet (they start growing now).
+        for artist_id, amount in current.items():
+            if amount > 0 and stakes.get(artist_id, 0) != amount:
+                raise HTTPException(status_code=409, detail="Picks you've confirmed can't change. You can still put your leftover Q dollars into other artists.")
+    db.set_week_investments(user["id"], week, stakes,
+                            new_started=datetime.now(timezone.utc).isoformat() if confirmed else None)
     return play.week_state(user, week)
 
 
@@ -582,6 +589,15 @@ def api_ig_click(payload: IgClickIn, qd_session: Optional[str] = Cookie(default=
     if not db.record_ig_click(payload.slug, user["id"] if user else None, payload.visitor, payload.source):
         raise HTTPException(status_code=404, detail="Unknown artist.")
     return {"ok": True, "unlocked": sorted(db.ig_unlocked_slugs(user["id"])) if user else []}
+
+
+@app.get("/api/usage")
+def api_usage(request: Request, x_admin_token: Optional[str] = Header(default=None)):
+    """How much of each API's quota the site has used (YouTube per day,
+    Instagram per hour) and whether anything is paused. Admin only."""
+    if not _authorized(request, x_admin_token):
+        raise HTTPException(status_code=401, detail="Not authorized.")
+    return usage.status()
 
 
 @app.get("/api/ig-clicks")

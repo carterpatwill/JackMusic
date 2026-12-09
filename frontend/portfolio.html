@@ -236,6 +236,13 @@
       body = `
         <h3>This week · picks confirmed</h3>
         ${holdings(a)}
+        ${state.left > 0 ? `
+          <p><b style="color:var(--ink)">You still have ${money(state.left)} to invest.</b> Your confirmed picks stay as they are. Put the rest into artists you haven't picked yet, and those start growing right away.</p>
+          <table><thead><tr><th>Artist</th><th class="num">Your pick</th></tr></thead><tbody>${a.filter((x) => !x.stake).map((x) => {
+            const opts = [0, 1, 2, 3, 4, 5].filter((n) => n <= state.max_per_artist).map((n) =>
+              `<option value="${n}" ${n > state.left ? "disabled" : ""}>$${n}Q${n ? " · " + QDPlay.LEVELS[n] : ""}</option>`).join("");
+            return `<tr><td>${sym(x)}</td><td class="num"><select data-slug="${esc(x.slug)}" aria-label="Q dollars for ${esc(x.name)}">${opts}</select></td></tr>`;
+          }).join("")}</tbody></table>` : ""}
         <p>${started
           ? "Your picks are locked in and moving with each artist's YouTube views and Instagram followers. New values come in about every 4 hours, around the clock."
           : "Your picks are locked in. The first change shows with the next stats update, within about 4 hours."}</p>`;

@@ -175,7 +175,7 @@
     .then((data) => {
       const a = (data.artists || []).find((x) => x.slug === slug);
       if (!a) {
-        root.innerHTML = `<p class="loading">Artist not found. <a class="back" href="/#picks">See this week's artists →</a></p>`;
+        root.innerHTML = `<p class="loading">Artist not found. <a class="back" href="/#picks">See Quigley's Tuesday Picks →</a></p>`;
         return;
       }
       render(a);

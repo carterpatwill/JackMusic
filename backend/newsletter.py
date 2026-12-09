@@ -112,3 +112,19 @@ def notify_new_subscriber(email):
             print(f"Signup notification failed: {r.status_code} {r.text[:200]}")
     except requests.RequestException as e:
         print(f"Signup notification failed: {type(e).__name__}")
+
+
+def send_alert(subject, text):
+    """Email the owner (Resend, NOTIFY_EMAIL). Used by usage.py for quota
+    warnings. Does nothing when email isn't configured."""
+    if not notify_configured():
+        return
+    sender = os.environ.get("NOTIFY_FROM") or "Quigley Discovery <onboarding@resend.dev>"
+    r = requests.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": f"Bearer {os.environ['RESEND_API_KEY']}"},
+        json={"from": sender, "to": [os.environ["NOTIFY_EMAIL"]], "subject": subject, "text": text},
+        timeout=15,
+    )
+    if r.status_code >= 400:
+        print(f"Alert email failed: {r.status_code} {r.text[:200]}")

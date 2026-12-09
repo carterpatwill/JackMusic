@@ -191,6 +191,15 @@ APPLE_MUSIC_IDS = {
 # Q Dollars market tickers (the short symbol on the market board and in
 # portfolios). Keep earlier weeks' entries; an artist missing here gets the
 # first letters of their name.
+# Hand-checked merch / ticket links, from each artist's own link page. Add or
+# update after checking (every artist, any week). Missing = "Coming soon".
+# Last checked 2026-12-09: only these three had anything real.
+LINKS = {
+    "icxn": {"tickets_url": "https://dice.fm/event/8v3ddw-icxn-16th-feb-colours-hoxton-london-tickets"},  # Colours Hoxton, London, 2027-02-16
+    "elm-jack": {"merch_url": "https://www.elmjackelmjack.com/shop"},
+    "mynameisntjmack": {"merch_url": "https://www.urbanoutfitters.com/shop/hybrid/mynameisntjmack-mynameisnt-limited-lp?color=050"},
+}
+
 TICKERS = {
     "kid-apollo": "APLO", "lost-coop": "COOP", "kadockartel": "KADO",
     "scotty-apex": "APEX", "heartbleeder": "HBLD", "arze": "ARZE",

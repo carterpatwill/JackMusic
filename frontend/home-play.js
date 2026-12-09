@@ -20,7 +20,7 @@
     const stakes = {};
     ((state && state.artists) || []).forEach((x) => { stakes[x.slug] = x.stake; });
     const open = !market.locked;
-    const canPick = open && !(state && state.confirmed);
+    const canPick = open && !(state && state.confirmed && !(state.left > 0));
     const chg = (p) => (p == null ? `<span class="mkt-chg">n/a</span>` : `<span class="mkt-chg ${QDPlay.dir(p)}">${esc(pct(p))}</span>`);
     const row = (a, isIndex) => `
       <${isIndex ? "div" : `a href="${esc(a.invest_href || "#")}"`} class="mkt-row${isIndex ? " mkt-index" : ""}${a.hot ? " is-hot" : ""}">

@@ -32,6 +32,9 @@ class HistoryError(RuntimeError):
 
 def _get(path, **params):
     usage.require_live("YouTube")
+    if usage.is_blocked("youtube"):
+        raise HistoryError("YouTube is paused at 90% of the daily quota.")
+    usage.note("youtube", 100 if path.startswith("search") else 1)
     params["key"] = os.environ["YOUTUBE_API_KEY"]
     r = requests.get(f"{YT}/{path}", params=params, timeout=TIMEOUT)
     r.raise_for_status()

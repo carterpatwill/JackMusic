@@ -10,13 +10,15 @@
 // side by side as tall cards after the photo and scroll freely (stop
 // anywhere), with arrows too.
 //
-// A reel starts playing on its own (muted) when it's on screen. One tap or
-// click turns the sound on, and it stays on as you scroll: the reel in the
-// middle of the screen is the one you hear. Tap a reel you're hearing to
-// turn the sound off again. Reels stop when they leave the screen. Reels
-// play from the saved video file; if that link has expired, Instagram's
-// player is used instead. Nothing loads until it's on screen. Reels come
-// from /api/artist/<slug>/top-reels (saved Instagram data; no API calls).
+// Only one reel on the page is live at a time (loaded and playing); the
+// rest show a still picture. Phones: swipe to a reel to start it.
+// Computers: the arrows (or a click on a reel) start the next one. Moving
+// on stops and unloads the old reel. It plays muted on its own; one tap
+// turns the sound on for the whole feed (each reel you move to plays with
+// sound); tap the reel you're hearing to turn it off. Reels play from the
+// saved video file; if that link has expired, Instagram's player is used
+// instead. Reels come from /api/artist/<slug>/top-reels (saved Instagram
+// data; no API calls).
 //
 //   QDFeed.mount(el, artists, { intro: (artist, index, count) => "<html>" })
 (function () {
@@ -45,11 +47,12 @@
 .fd-reels-btn { font: inherit; font-size: 15px; font-weight: 700; color: #FFFFFF; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4); padding: 11px 16px; border-radius: 999px; cursor: pointer; }
 .fd-hint { font-size: 12px; color: rgba(255,255,255,0.7); margin: 2px 0 0; }
 .fd-reel { background: #000000; display: flex; align-items: center; justify-content: center; }
-.fd-reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000000; }
+.fd-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fd-reel video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #000000; }
 .fd-sound { position: absolute; bottom: 14px; right: 12px; z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.6); padding: 7px 11px; border-radius: 999px; }
 .fd-reel:not(.muted) .fd-sound { display: none; }
 .fd-reel.audible .fd-sound { display: block; }
-.fd-reel iframe { width: 100%; max-width: 540px; height: 100%; border: 0; display: block; background: #FFFFFF; }
+.fd-reel iframe { position: relative; z-index: 1; width: 100%; max-width: 540px; height: 100%; border: 0; display: block; background: #FFFFFF; }
 .fd-cover { position: absolute; inset: 0; z-index: 2; background: transparent; border: 0; padding: 0; cursor: pointer; }
 .fd-reel.playing .fd-cover { display: none; }
 .fd-rank { position: absolute; bottom: 14px; left: 12px; z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.7); padding: 6px 10px; border-radius: 999px; }
@@ -92,34 +95,72 @@
     return Math.max(20, Math.min(46, Math.floor((window.innerWidth - 110) / (len * 0.92))));
   }
 
-  // Sound: once turned on, it stays on while you scroll; the reel nearest the
-  // middle of the screen is the one you hear (one at a time). Instagram's
-  // player (the fallback) can't be paused from outside, so it's stopped by
-  // reloading it.
+  // Only ONE reel on the whole page is live (its video loaded and playing):
+  // the current one. Every other reel is a still picture until it becomes
+  // current, and a reel that stops being current is stopped and its video
+  // unloaded, so the page never downloads or plays more than one at a time.
+  // Phones: swiping to a reel makes it current. Computers: the arrows move
+  // to the next / previous reel and start it, or click a reel's picture.
+  // The current reel stays current while it's mostly on screen; once it
+  // isn't, the reel nearest the middle of the screen takes over (or none).
+  //
+  // Sound: once turned on, it stays on for the whole feed (each new current
+  // reel plays with sound). Tap the reel you're hearing to turn it off.
+  // Instagram's player (the fallback) can't be paused from outside, so it's
+  // stopped by removing it.
   let soundOn = false;
-  let playing = null;  // the reel you can hear
-  function stop(slide) {
-    if (!slide) return;
-    slide.classList.remove("playing", "audible");
-    const v = slide.querySelector("video");
-    if (v) { v.muted = true; slide.classList.add("muted"); setChip(slide); }
-    const f = slide.querySelector("iframe");
-    if (f) f.src = f.src;
-    if (playing === slide) playing = null;
-  }
+  let current = null;  // the one live reel
   function setChip(slide) {
     const c = slide.querySelector(".fd-sound");
     if (c) c.textContent = slide.classList.contains("audible") ? "🔊 Sound on · tap to mute" : "🔊 Tap for sound";
   }
-  // Give the sound to this reel (a saved video), muting whichever had it.
-  function hear(slide) {
-    if (playing && playing !== slide) stop(playing);
-    const v = video(slide);
-    v.muted = false;
-    slide.classList.remove("muted");
-    slide.classList.add("audible");
+  function unload(slide) {
+    slide.classList.remove("live", "playing", "audible");
+    const v = slide.querySelector("video");
+    if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }
+    const f = slide.querySelector("iframe");
+    if (f) f.remove();
+    if (slide.dataset.video) slide.classList.add("muted");
     setChip(slide);
-    playing = slide;
+  }
+  function load(slide) {  // Instagram's player (when there's no saved video)
+    if (!slide.dataset.src || slide.dataset.video || slide.querySelector("iframe")) return;
+    const f = document.createElement("iframe");
+    f.src = slide.dataset.src;
+    f.title = slide.getAttribute("aria-label") || "Reel";
+    f.setAttribute("scrolling", "no");
+    f.setAttribute("allowtransparency", "true");
+    f.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
+    slide.insertBefore(f, slide.firstChild);
+  }
+  function video(slide) {  // the saved video file
+    let v = slide.querySelector("video");
+    if (v) return v;
+    v = document.createElement("video");
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("playsinline", "");
+    if (slide.dataset.poster) v.poster = slide.dataset.poster;
+    v.src = slide.dataset.video;
+    v.addEventListener("error", () => {  // expired link: Instagram's player
+      if (!v.getAttribute("src")) return;  // unloaded on purpose
+      v.remove();
+      delete slide.dataset.video;
+      slide.classList.remove("muted", "audible");
+      const c = slide.querySelector(".fd-sound");
+      if (c) c.remove();
+      if (slide === current) load(slide);
+    });
+    slide.insertBefore(v, slide.firstChild);
+    return v;
+  }
+  // Play the current reel: with sound if it's on, else muted.
+  function play(slide) {
+    const v = slide.querySelector("video");
+    if (!v) return;
+    v.muted = !soundOn;
+    slide.classList.toggle("muted", !soundOn);
+    slide.classList.toggle("audible", soundOn);
+    setChip(slide);
     v.play().catch(() => {
       // The browser wants a tap first: keep it playing muted, ask for a tap.
       v.muted = true;
@@ -127,27 +168,45 @@
       slide.classList.remove("audible");
       setChip(slide);
       v.play().catch(() => {});
-      if (playing === slide) playing = null;
     });
-    window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
+    if (soundOn) window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
   }
-  // With the sound on, the reel nearest the middle of the screen gets it.
-  function follow() {
-    if (!soundOn) return;
+  function setCurrent(slide) {
+    if (slide === current) return;
+    if (current) unload(current);
+    current = slide || null;
+    if (current) {
+      current.classList.add("live");
+      if (current.dataset.video) { video(current); play(current); }
+      else load(current);
+    }
+    document.querySelectorAll(".fd-artist").forEach((s) => s._arrows && s._arrows());
+  }
+  // How much of a reel is on screen (0 to 1).
+  function shown(el) {
+    const b = el.getBoundingClientRect();
+    if (!b.width || !b.height) return 0;
+    const w = Math.min(b.right, window.innerWidth) - Math.max(b.left, 0);
+    const h = Math.min(b.bottom, window.innerHeight) - Math.max(b.top, 0);
+    return w > 0 && h > 0 ? (w * h) / (b.width * b.height) : 0;
+  }
+  function pick() {
+    if (current && current.isConnected && shown(current) >= 0.6) return;
     let best = null, bestD = Infinity;
     const mx = window.innerWidth / 2, my = window.innerHeight / 2;
-    document.querySelectorAll(".fd-reel[data-video]").forEach((s) => {
+    document.querySelectorAll(".fd-reel").forEach((s) => {
+      if (shown(s) < 0.6) return;
       const b = s.getBoundingClientRect();
-      if (b.right <= 0 || b.left >= window.innerWidth || b.bottom <= 0 || b.top >= window.innerHeight) return;
       const d = Math.hypot(b.left + b.width / 2 - mx, b.top + b.height / 2 - my);
       if (d < bestD) { bestD = d; best = s; }
     });
-    if (best && best !== playing) hear(best);
-    if (!best && playing) stop(playing);
+    setCurrent(best);
   }
-  let followT = 0;
-  const followSoon = () => { clearTimeout(followT); followT = setTimeout(follow, 160); };
-  window.addEventListener("scroll", followSoon, { passive: true });
+  // Wait for scrolling (a swipe, the arrows' smooth scroll) to settle.
+  let pickT = 0;
+  const pickSoon = () => { clearTimeout(pickT); pickT = setTimeout(pick, 160); };
+  window.addEventListener("scroll", pickSoon, { passive: true });
+  window.addEventListener("resize", pickSoon);
 
   // Instagram's player says how tall its content is; size it to that.
   window.addEventListener("message", (e) => {
@@ -163,49 +222,6 @@
     });
   });
 
-  // Saved video: muted autoplay on screen, a tap for sound.
-  function video(slide) {
-    let v = slide.querySelector("video");
-    if (v) return v;
-    v = document.createElement("video");
-    v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-    v.setAttribute("playsinline", "");
-    if (slide.dataset.poster) v.poster = slide.dataset.poster;
-    v.src = slide.dataset.video;
-    v.addEventListener("error", () => {  // expired link: Instagram's player
-      v.remove();
-      delete slide.dataset.video;
-      slide.classList.remove("muted");
-      const c = slide.querySelector(".fd-sound");
-      if (c) c.remove();
-      load(slide);
-    });
-    slide.insertBefore(v, slide.firstChild);
-    return v;
-  }
-  function load(slide) {
-    if (!slide.dataset.src || slide.dataset.video || slide.querySelector("iframe")) return;
-    const f = document.createElement("iframe");
-    f.src = slide.dataset.src;
-    f.title = slide.getAttribute("aria-label") || "Reel";
-    f.setAttribute("scrolling", "no");
-    f.setAttribute("allowtransparency", "true");
-    f.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
-    slide.insertBefore(f, slide.firstChild);
-  }
-  function onScreen(slide) {
-    if (slide.dataset.video) { video(slide).play().catch(() => {}); followSoon(); }
-    else load(slide);
-  }
-  function offScreen(slide) {
-    const v = slide.querySelector("video");
-    if (v) v.pause();
-    if (slide === playing) stop(slide);
-  }
-  const seen = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => {
-    if (e.isIntersecting) onScreen(e.target); else offScreen(e.target);
-  }), { threshold: 0.6 }) : null;
-
   function artist(sec, a, intro, reels, i, n) {
     sec.innerHTML = `
       <div class="fd-head">
@@ -216,6 +232,7 @@
         <div class="fd-slide fd-intro">${intro}</div>
         ${reels.map((r) => `
           <div class="fd-slide fd-reel${r.video ? " muted" : ""}" data-src="${esc(r.embed)}"${r.video ? ` data-video="${esc(r.video)}" data-poster="${esc(r.thumb || "")}"` : ""} aria-label="${esc(a.name)} reel #${r.rank}">
+            ${r.thumb ? `<img class="fd-thumb" src="${esc(r.thumb)}" alt="" loading="lazy" decoding="async">` : ""}
             <span class="fd-rank">#${r.rank} · ${short(r.views)} views</span>
             ${r.video ? `<span class="fd-sound">🔊 Tap for sound</span>` : ""}
             <button class="fd-cover" type="button" aria-label="Play ${esc(a.name)} reel #${r.rank}"></button>
@@ -229,44 +246,74 @@
     const slides = [...sec.querySelectorAll(".fd-slide")];
     const dots = [...sec.querySelectorAll(".fd-dots i")];
     const prev = sec.querySelector(".fd-arrow.prev"), next = sec.querySelector(".fd-arrow.next");
+    const reelSlides = slides.filter((s) => s.classList.contains("fd-reel"));
     const step = () => (WIDE() ? Math.max(320, track.clientWidth * 0.6) : track.clientWidth);
     const go = (dx) => track.scrollBy({ left: dx, behavior: "smooth" });
+    // Scroll a reel to the middle of the screen.
+    const reveal = (s) => {
+      const b = s.getBoundingClientRect(), t = track.getBoundingClientRect();
+      track.scrollTo({ left: track.scrollLeft + b.left - t.left - (track.clientWidth - b.width) / 2, behavior: "smooth" });
+    };
+    // Arrows: the next / previous reel becomes the live one.
+    const move = (d) => {
+      const k = reelSlides.indexOf(current);
+      const to = k < 0 ? (d > 0 ? reelSlides[0] : null) : reelSlides[k + d];
+      if (to) { setCurrent(to); reveal(to); }
+      else if (d < 0) track.scrollTo({ left: 0, behavior: "smooth" });
+      else go(step());
+    };
+    sec._arrows = () => {
+      const x = track.scrollLeft;
+      if (prev) prev.hidden = x <= 4;
+      if (next) next.hidden = x + track.clientWidth >= track.scrollWidth - 4
+        && reelSlides.indexOf(current) >= reelSlides.length - 1;
+    };
     const btn = sec.querySelector(".fd-reels-btn");
     if (btn) {
       if (!reels.length) btn.remove();
-      else btn.addEventListener("click", () => go(slides[0].clientWidth));
+      else btn.addEventListener("click", () => {
+        if (WIDE()) { setCurrent(reelSlides[0]); reveal(reelSlides[0]); }
+        else go(slides[0].clientWidth);
+      });
     }
     const hint = sec.querySelector(".fd-hint");
     if (hint && !reels.length) hint.remove();
-    if (prev) prev.addEventListener("click", () => go(-step()));
-    if (next) next.addEventListener("click", () => go(step()));
+    if (prev) prev.addEventListener("click", () => move(-1));
+    if (next) next.addEventListener("click", () => move(1));
     track.addEventListener("scroll", () => {
       const x = track.scrollLeft;
       let k = 0;
       slides.forEach((s, j) => { if (s.offsetLeft - track.clientWidth / 2 <= x) k = j; });
       dots.forEach((d, j) => d.classList.toggle("on", j === k));
       sec.classList.toggle("on-reel", x > 4);
-      if (prev) prev.hidden = x <= 4;
-      if (next) next.hidden = x + track.clientWidth >= track.scrollWidth - 4;
-      followSoon();
+      sec._arrows();
+      pickSoon();
     }, { passive: true });
     sec.querySelectorAll(".fd-cover").forEach((c) => c.addEventListener("click", () => {
       const s = c.closest(".fd-reel");
-      if (s.dataset.video) {
-        // Tap the reel you're hearing: sound off (for every reel). Tap any
-        // other reel: sound on, here and on the reels you scroll to next.
-        if (soundOn && playing === s) { soundOn = false; stop(s); return; }
+      if (s !== current) {
+        // A still reel: it becomes the live one, with sound.
         soundOn = true;
-        hear(s);
+        setCurrent(s);
+        reveal(s);
+        if (!s.dataset.video) {
+          s.classList.add("playing");  // taps now reach Instagram's player
+          window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
+        }
         return;
       }
-      load(s);
-      if (playing && playing !== s) stop(playing);
-      s.classList.add("playing");  // taps now reach Instagram's player
-      playing = s;
+      if (s.dataset.video) {
+        // Tap the reel you're hearing: sound off (for every reel). Tap it
+        // while muted: sound on, here and on the reels you move to next.
+        soundOn = !s.classList.contains("audible");
+        play(s);
+        return;
+      }
+      s.classList.add("playing");
       window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
     }));
-    if (seen) sec.querySelectorAll(".fd-reel").forEach((s) => seen.observe(s));
+    sec._arrows();
+    pickSoon();
   }
 
   function mount(el, artists, opts) {
@@ -293,8 +340,16 @@
         .then((d) => { if ((d.reels || []).length) artist(secs[i], a, intro, d.reels, i, artists.length); })
         .catch(() => {});
     });
-    // Another sound on the page stops a playing reel.
-    window.addEventListener("qd:sound-start", (e) => { if (!e.detail || e.detail.from !== "feed") { soundOn = false; stop(playing); } });
+    // Another sound on the page mutes the feed (Instagram's player is
+    // stopped by reloading it).
+    window.addEventListener("qd:sound-start", (e) => {
+      if (e.detail && e.detail.from === "feed") return;
+      soundOn = false;
+      if (!current) return;
+      if (current.querySelector("video")) play(current);
+      const f = current.querySelector("iframe");
+      if (f) { f.src = f.src; current.classList.remove("playing"); }
+    });
   }
 
   window.QDFeed = { mount };

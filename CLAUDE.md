@@ -189,10 +189,17 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   `feedIntro`) into their top 5 reels: phones one reel per screen, one
   swipe = one whole reel (like Instagram), computers tall reel cards that scroll
   freely (no snapping; the owner found snapping sticky) plus arrows.
-  Reels load only on screen. The week's "hot pick" gets a fire badge.
+  Only ONE reel on the page is live (video loaded and playing) at a time;
+  every other reel is a still thumbnail (several playing at once slowed the
+  site down). Phones: swiping to a reel starts it. Computers: the arrows
+  move to the next / previous reel and start it, or click a still. The
+  live reel stays live while 60%+ on screen, else the one nearest the
+  middle takes over; the old one is stopped and its video unloaded.
+  reels-phone.js (the fallback) follows the same one-live-reel rule.
+  The week's "hot pick" gets a fire badge.
   Computers: the photo is half the screen, reels start right beside it.
-  Sound: one tap turns it on for the whole feed; the reel nearest the middle
-  of the screen is the one you hear; tap it again to mute. Never add a reel
+  Sound: one tap turns it on for the whole feed (each reel you move to
+  plays with sound); tap the reel you're hearing to mute. Never add a reel
   that doesn't play on other sites (check /embed first); seed.py
   `FIRST_REELS` can put one reel first.
 - Hot pick: `play.market()` marks the week's biggest gainer `hot` when it's up

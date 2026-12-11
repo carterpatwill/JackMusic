@@ -8,16 +8,16 @@
 // Reels play from the saved video file when there is one: the reel on
 // screen plays on its own (muted) and one click turns the sound on. Without
 // one (or once the link expires), tapping the cover hands taps to
-// Instagram's player. Only the current reel and the next one load a
-// player (on phones, only the current one), so a page with several phones
-// stays light.
+// Instagram's player. Only ONE reel on the whole page is live (loaded and
+// playing): the current reel of the phone you last scrolled to or touched.
+// Every other reel is a still picture, and a reel that stops being current
+// is stopped and unloaded, so a page with several phones stays light.
 //
 // An optional first screen (opts.intro: HTML) introduces the artist (name,
 // photos, numbers, links); scroll down from it into the reels.
 //
 //   QDPhone.mount(el, slug, { intro: "<first screen>", fallback: "<html if no reels and no intro>" })
 (function () {
-  const SMALL = window.innerWidth < 700;  // a phone: load less
   const CSS = `
 .qp { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .qp-phone { position: relative; width: 280px; max-width: 100%; height: 560px; border-radius: 42px; background: #0E0E0E; padding: 11px; box-shadow: 0 20px 50px rgba(0,0,0,0.3), inset 0 0 0 2px #2A2A2A; }
@@ -26,7 +26,9 @@
 .qp-screen::-webkit-scrollbar { display: none; }
 .qp-slide { position: relative; height: 100%; scroll-snap-align: start; overflow: hidden; background: #FFFFFF; }
 .qp-slide iframe { width: 100%; height: 100%; border: 0; display: block; }
-.qp-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000000; }
+.qp-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.qp-slide iframe { position: relative; z-index: 1; }
+.qp-slide video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #000000; }
 .qp-sound { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
 .qp-slide:not(.muted) .qp-sound { display: none; }
 .qp-cover { position: absolute; inset: 0; z-index: 2; cursor: pointer; background: transparent; border: 0; padding: 0; }
@@ -58,6 +60,16 @@
   // can't pause Instagram's player, but reloading it stops it, so starting a
   // reel reloads whichever one was playing (and moving off a reel stops it).
   let nowPlaying = null;  // the slide whose player was started
+  let live = null;        // the one slide on the page with a player loaded
+  function unload(slide) {
+    slide.classList.remove("playing");
+    const v = slide.querySelector("video");
+    if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }
+    const f = slide.querySelector("iframe");
+    if (f) f.remove();
+    if (slide.dataset.video) slide.classList.add("muted");
+    if (nowPlaying === slide) nowPlaying = null;
+  }
   function stop(slide) {
     if (!slide) return;
     slide.classList.remove("playing");
@@ -98,6 +110,7 @@
             ${intro ? `<div class="qp-slide qp-intro" data-i="0">${intro}${reels.length ? `<button type="button" class="qp-next">Reels ↓</button>` : ""}</div>` : ""}
             ${reels.map((r, k) => `
               <div class="qp-slide${r.video ? " muted" : ""}" data-i="${k + off}" data-src="${esc(r.embed)}"${r.video ? ` data-video="${esc(r.video)}" data-poster="${esc(r.thumb || "")}"` : ""}>
+                ${r.thumb ? `<img class="qp-thumb" src="${esc(r.thumb)}" alt="" loading="lazy" decoding="async">` : ""}
                 <span class="qp-rank">#${r.rank}</span>
                 ${r.video ? `<span class="qp-sound">🔊 Tap for sound</span>` : ""}
                 <button class="qp-cover" type="button" aria-label="Play reel #${r.rank}"></button>
@@ -118,7 +131,10 @@
 
     function load(i) {  // create the player only when needed
       const s = slides[i];
-      if (!s) return;
+      if (!s || s.classList.contains("qp-intro")) return;
+      // Only one live reel on the page: unload the last one.
+      if (live && live !== s) unload(live);
+      live = s;
       if (s.dataset.video) {
         if (s.querySelector("video")) return;
         const v = document.createElement("video");
@@ -127,6 +143,7 @@
         if (s.dataset.poster) v.poster = s.dataset.poster;
         v.src = s.dataset.video;
         v.addEventListener("error", () => {  // expired link: Instagram's player
+          if (!v.getAttribute("src")) return;  // unloaded on purpose
           v.remove();
           delete s.dataset.video;
           s.classList.remove("muted");
@@ -157,10 +174,9 @@
     function mark(i) {
       if (i === current) return;
       current = i;
-      // Phones load only the reel on screen (saves data); computers also
-      // get the next one ready.
-      load(i); if (!SMALL) load(i + 1);
-      if (nowPlaying && slides.includes(nowPlaying) && nowPlaying !== slides[i]) stop(nowPlaying);
+      // Only the reel on screen loads; leaving a reel unloads it.
+      if (live && slides.includes(live) && live !== slides[i]) { unload(live); live = null; }
+      if (onScreen) load(i);
       // The reel on screen plays (muted until clicked); the rest pause.
       slides.forEach((s, k) => {
         const v = s.querySelector("video");
@@ -182,6 +198,7 @@
     el.querySelectorAll(".qp-cover").forEach((b) => b.addEventListener("click", () => {
       const s = b.closest(".qp-slide");
       mark(Number(s.dataset.i));
+      load(Number(s.dataset.i));
       const v = s.querySelector("video");
       if (v) {
         // One click: sound on. Click again to pause / resume.
@@ -203,8 +220,14 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver((es) => es.forEach((e) => {
         onScreen = e.isIntersecting;
-        const v = slides[current] && slides[current].querySelector("video");
-        if (v) { if (onScreen) v.play().catch(() => {}); else { v.pause(); if (slides[current] === nowPlaying) stop(nowPlaying); } }
+        const s = slides[current];
+        if (!s) return;
+        if (onScreen) {
+          if (!live || !live.isConnected || live.getBoundingClientRect().bottom <= 0
+            || live.getBoundingClientRect().top >= window.innerHeight) load(current);
+          const v = s.querySelector("video");
+          if (v) v.play().catch(() => {});
+        } else if (live === s) { unload(s); live = null; }
       }), { threshold: 0.5 }).observe(el);
     } else onScreen = true;
     [up, down].forEach((b) => b.addEventListener("click", () => go(current + Number(b.dataset.step))));

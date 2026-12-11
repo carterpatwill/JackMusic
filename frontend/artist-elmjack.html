@@ -50,7 +50,7 @@ iframe { border: none; display: block; width: 100%; aspect-ratio: 16 / 9; border
 <div style="position: sticky; top: 0; z-index: 10; background: rgba(239,239,239,0.88); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(20,20,20,0.14);">
   <div style="max-width: 1100px; margin: 0 auto; padding: 20px clamp(20px, 5vw, 64px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
     <a href="/" style="font-family: 'Archivo Black', sans-serif; font-size: 20px; letter-spacing: 0.02em;"><span style="color: #111111">Quigley</span>&nbsp;<span style="color: #267D1D">Discovery</span></a>
-    <a href="/#picks" style="font-size: 14px; font-weight: 700; color: #111111;">← Back to artists</a>
+    <a href="/#picks" data-back-link style="font-size: 14px; font-weight: 700; color: #111111;">← Back to artists</a>
   </div>
 </div>
 
@@ -147,6 +147,7 @@ iframe { border: none; display: block; width: 100%; aspect-ratio: 16 / 9; border
   });
 })();
 </script>
+<script src="/back-link.js" defer></script>
 <script src="/profile-blurb.js" data-slug="elm-jack" defer></script>
 <script src="/bg-video.js" defer></script>
 <script src="/profile-hero.js" defer></script>

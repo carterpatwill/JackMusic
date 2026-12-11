@@ -214,6 +214,13 @@ def api_top_reels(slug: str):
     if picked:
         by_code = {code_of(p): p for p in posts}
         reels = [by_code.get(c) or {"url": f"https://www.instagram.com/reel/{c}/", "views": 0} for c in picked]
+        # A pick with no saved video file would show Instagram's clunky
+        # player, so it gives its spot to the artist's most-viewed reel that
+        # has one (ICXN's picks fell behind his ~10 posts a day). The pick
+        # comes back on its own once a refresh saves its video.
+        spare = sorted((p for p in posts if p.get("type") == "reel" and p.get("video")
+                        and code_of(p) not in picked), key=lambda p: -(p.get("views") or 0))
+        reels = [p if p.get("video") else (spare.pop(0) if spare else p) for p in reels]
     else:
         reels = [p for p in posts if p.get("type") == "reel" and p.get("views")]
     reels.sort(key=lambda p: -(p.get("views") or 0))

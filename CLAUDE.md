@@ -86,7 +86,8 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (about the music, and checked to play on other sites; Instagram blocks
   embedding reels that use licensed music). Only one reel plays at a time.
   `GET /api/artist/{slug}/top-reels`, saved data only. **Add 5 for each new
-  week's artists** (else they get their top 5 by views). Profiles no longer
+  week's artists** (else they get their top 5 by views). A pick with no saved
+  video gives its spot to their most-viewed reel that has one. Profiles no longer
   show a reel box (removed Dec 2026, the owner didn't like it): the top has a
   flat Spotify player under the text, and the background video is the music
   video; profile-hero.js falls back to the silent reel (`data-reel-src`) when
@@ -149,6 +150,10 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   Instagram Reel views, Instagram followers), from saved snapshots
   (`GET /api/trends`, DB only, no API calls). Instagram Reel views = sum of
   views on recent Reels, saved per snapshot (`instagram.reel_views`).
+- `frontend/back-link.js` — the "← Back to artists" link atop each profile
+  (`data-back-link`) becomes "← Back to Q Dollars" / "your portfolio" /
+  "previous weeks" etc. when you came from that page, and goes back to the
+  same spot on it. New profile pages need the attribute + this script.
 - `frontend/profile-blurb.js` — shows the artist's homepage blurb (seed.py
   `bio`, via `GET /api/artist/{slug}`) under "If you like" on each full
   profile. It also fills the `data-artist-trend` badge on each profile with the

@@ -653,6 +653,13 @@ def api_market():
     return play.market()
 
 
+@app.get("/api/market/all-time")
+def api_market_all_time():
+    """Every artist ever featured, ranked by how far they've grown since
+    their own drop day ($1.00Q then). Saved snapshots only, no API calls."""
+    return play.all_time()
+
+
 @app.get("/api/leaderboard")
 def api_leaderboard():
     return {"leaders": play.leaderboard()}

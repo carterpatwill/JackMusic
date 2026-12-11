@@ -54,6 +54,17 @@
     <div class="play mkt-card" id="q-week"><p class="loading">Loading…</p></div>
     <div class="play" id="q-board"><p class="loading">Loading…</p></div>
 
+    <div id="alltime" class="trends-sub">
+      <div class="trends-head">
+        <h3 class="sub-heading">All-time market</h3>
+      </div>
+      <div class="trends-card">
+        <p class="at-note mkt-note"></p>
+        <div class="trends-chart at-chart"><canvas aria-label="Every featured artist's price since their drop day"></canvas></div>
+        <ol class="at-list"></ol>
+      </div>
+    </div>
+
     <div id="trends" class="trends-sub">
       <div class="trends-head">
         <h3 class="sub-heading">The data behind your Q dollars</h3>
@@ -78,7 +89,7 @@
         <li>Picks lock at the end of each week on Monday in preparation for the new release Tuesday afternoon.</li>
         <li>After that, each pick grows or shrinks with the artist's real growth: the % change in their YouTube views and their Instagram followers, averaged 50/50, then boosted 20x.</li>
         <li>Confirm your picks early and they start growing right away. The market never closes: new numbers come in about every 4 hours, and you can look back day by day.</li>
-        <li>So if an artist grows 2%, your Q dollars in them grow 20%, and a pick can never fall below $0Q.</li>
+        <li>So if an artist grows 2%, your Q dollars in them grow 40%, and a pick can never fall below $0Q.</li>
         <li>Q Dollars is just a game. It's not real money: it's free to play, there's nothing to buy, and nothing can be cashed out or won. The prize is bragging rights and the top of the leaderboard.</li>
       </ul>
     </div>
@@ -89,6 +100,7 @@
 <script src="/play.js"></script>
 <script src="/home-play.js" defer></script>
 <script src="/trends.js" defer></script>
+<script src="/alltime.js" defer></script>
 <script src="/bg-video.js" defer></script>
 </body>
 </html>

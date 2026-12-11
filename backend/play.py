@@ -289,6 +289,48 @@ def market(week_of=None, now=None):
     }
 
 
+def all_time(now=None):
+    """The all-time market: every artist ever featured, each as a stock that
+    opened at $1.00Q on their own drop day and has moved with their real
+    growth since (same boosted formula as the weekly market and the picks).
+    Ranked by price, highest first. series = one price per Pacific day (the
+    last snapshot that day) plus now. Saved snapshots only, no API calls."""
+    now = now or datetime.now(timezone.utc)
+    weeks = db.get_weeks()
+    current = weeks[0] if weeks else None
+    artists = [(w, a) for w in weeks for a in db.week_artists(w)]
+    series = db.view_snapshots([a["id"] for _, a in artists])
+    out = []
+    for w, a in artists:
+        pts = series[a["id"]]
+        open_at = week_start(w)
+        if open_at > now:
+            continue  # a week that hasn't dropped yet
+        days = {}
+        for t, _, _ in pts:
+            pt = _parse(t)
+            if open_at < pt <= now:
+                days[pt.astimezone(PACIFIC).date()] = pt  # last snapshot each day
+        marks = [open_at] + sorted(days.values())
+        if marks[-1] < now:
+            marks.append(now)
+        price = _price_at(pts, open_at, now)
+        week_ago = now - timedelta(days=7)
+        prev = _price_at(pts, open_at, week_ago) if week_ago > open_at else 1.0
+        out.append({
+            "slug": a["slug"], "name": a["name"], "ticker": ticker(a["slug"], a["name"]),
+            "profile_href": a["profile_href"] or "", "invest_href": a["invest_href"] or "",
+            "week_of": w, "drop": db.drop_date(w).isoformat(), "current": w == current,
+            "status": growth(pts, open_at, now)[1],
+            "price": round(price, 4),
+            "pct": round((price - 1) * 100, 2),
+            "week_pct": round((price - prev) / prev * 100, 2) if prev else None,
+            "series": [[t.isoformat(), round(_price_at(pts, open_at, t), 4)] for t in marks],
+        })
+    out.sort(key=lambda x: x["price"], reverse=True)
+    return {"boost": BOOST, "artists": out, "updated_at": now.isoformat()}
+
+
 # ------------------------------------------------------------ the game state --
 def _money(x):
     return round(x + 1e-9, 2)

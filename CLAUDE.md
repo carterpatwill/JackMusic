@@ -134,7 +134,11 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (seed.py `TICKERS`; add one per new artist), a price that opened at $1.00Q Tuesday and moves with the same
   boosted growth as picks, today's/week's change, a sparkline per snapshot,
   and the QD Index (average of five). "Players this week" shows only at 5+.
-  Then the leaderboard, the trends chart and the fine print. portfolio.html
+  Then the leaderboard, the all-time market (`frontend/alltime.js`,
+  `GET /api/market/all-time` = `play.all_time()`: every artist ever featured
+  as a stock from $1.00Q on their own drop day, same 20x formula, ranked by
+  price; one line chart, top 5 in color, the ranked list is its key), the
+  trends chart and the fine print. portfolio.html
   is brokerage-style: account value, today's change, total gain, holdings.
   invest.html (an artist's "How will you invest?" page) keeps its Q Dollars
   box to one line ("You put $2Q into X. Worth $2.01Q now (+0.60%).") plus

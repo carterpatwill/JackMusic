@@ -72,7 +72,7 @@ ARTISTS = [
         "tag_bg": "rgba(140,168,110,0.18)",
         "bio": "Mynameisntjmack is not new to this. He's been releasing great music for the better part of 7 years, and he's got a smooth flow. Now in a new era since cutting his hair to show off his face, he's coming out into who he is as an artist.",
         "spotify_id": "7HY1ISUuRotG01FVu0PKWh",
-        "youtube_url": "",
+        "youtube_url": "https://www.youtube.com/channel/UCKtKddK9zy2BiYhcq5Pb0IQ",  # @mynameisntjmack
         "instagram_url": "https://www.instagram.com/mynameisntjmack/",
         "card_photo": "82f817fc4fbcc257635756a97d7b3555.jpg",
         "title_font": _FONTS["sorean"],
@@ -89,7 +89,7 @@ ARTISTS = [
         "tag_bg": "rgba(79,145,48,0.16)",
         "bio": "Drizzz was born in London, spent two years in Nigeria and now lives in Sydney. He first blew up off “Who's Dat,” released at 16 in 2025, and won Unearthed High, the Australian competition for the most talented high school artist. His age really stands out in the quality of his discography and the confidence in his vision. He brings the UK drill sound to a place where nobody's making that on his level.",
         "spotify_id": "1cr4aKJ1SFmSVZBbmukJB0",
-        "youtube_url": "https://www.youtube.com/@drizzzfr",
+        "youtube_url": "https://www.youtube.com/channel/UCl8R1yBAVuQQmNLFjNi7P3Q",  # @drizzzfr (an @handle link never resolved, so no stats)
         "instagram_url": "https://www.instagram.com/drizzzfr/",
         "card_photo": "1bf070a91fb10c348207435b81a8a6ee.jpg",
         "title_font": _FONTS["adventure"],

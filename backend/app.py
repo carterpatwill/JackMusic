@@ -207,7 +207,8 @@ def api_top_reels(slug: str):
 
     user = instagram.username_from_url(a.get("instagram_url"))
     saved = db.cache_get(f"instagram:profile:{user}") if user else None
-    posts = [p for p in ((saved or {}).get("posts") or []) if p.get("url")]
+    # + "picked": hand-picked reels older than the saved latest posts.
+    posts = [p for p in ((saved or {}).get("posts") or []) + ((saved or {}).get("picked") or []) if p.get("url")]
     code_of = lambda p: p["url"].rstrip("/").split("/")[-1]
     picked = getattr(seed, "MUSIC_REELS", {}).get(slug)
     if picked:
@@ -244,7 +245,7 @@ def api_hero_reel(slug: str, code: Optional[str] = None):
 
     user = instagram.username_from_url(a.get("instagram_url"))
     saved = db.cache_get(f"instagram:profile:{user}") if user else None
-    posts = [p for p in ((saved or {}).get("posts") or []) if p.get("video")]
+    posts = [p for p in ((saved or {}).get("posts") or []) + ((saved or {}).get("picked") or []) if p.get("video")]
     pick = None
     if code:
         pick = next((p for p in posts if f"/{code}/" in (p.get("url") or "")), None)

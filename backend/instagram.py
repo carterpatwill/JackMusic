@@ -23,6 +23,11 @@ from . import usage
 GRAPH = "https://graph.facebook.com"
 TIMEOUT = 20
 _TTL = 12 * 3600  # Meta allows few calls per hour for new apps; cache generously
+# Hand-picked reels (seed.MUSIC_REELS / FIRST_REELS) can be older than the
+# latest max_posts posts (ICXN posts ~10 reels a day), and then they'd have
+# no saved video. So the fetch keeps paging back until it finds them, up to
+# this many posts in all.
+_PICK_DEPTH = 500
 
 # media_url / thumbnail_url: the reel's video file and cover image, for the
 # reel playing behind each profile's top section. Same call, no extra cost.
@@ -70,7 +75,7 @@ def profile(username, max_posts=100):
     if fresh:
         return fresh
     try:
-        out = _fetch_profile(username, max_posts)
+        out = _fetch_profile(username, max_posts, _picked_codes(username))
     except (InstagramError, usage.OfflineError):
         stale = db.cache_get(key)
         if stale:
@@ -80,7 +85,30 @@ def profile(username, max_posts=100):
     return out
 
 
-def _fetch_profile(username, max_posts):
+def _picked_codes(username):
+    """Post codes hand-picked in seed.py for the artist(s) with this
+    Instagram username (homepage reels + first reel)."""
+    from . import db, seed
+
+    want = set()
+    picks = dict(getattr(seed, "MUSIC_REELS", {}))
+    for slug, code in getattr(seed, "FIRST_REELS", {}).items():
+        picks[slug] = list(picks.get(slug, [])) + [code]
+    for slug, codes in picks.items():
+        try:
+            a = db.get_artist(slug)
+        except Exception:  # noqa: BLE001 - a lookup miss just means no picks
+            a = None
+        if a and username_from_url(a.get("instagram_url")) == username:
+            want.update(codes)
+    return want
+
+
+def _code(permalink):
+    return (permalink or "").rstrip("/").split("/")[-1]
+
+
+def _fetch_profile(username, max_posts, want=()):
 
     ig_user = os.environ["IG_USER_ID"]
     base = "business_discovery.username({u}){{followers_count,media_count,media{after}{{{f}}}}}"
@@ -94,25 +122,37 @@ def _fetch_profile(username, max_posts):
     media = data.get("media") or {}
     raw = list(media.get("data", []))
     seen = set()
-    # Page through older posts (Business Discovery pages via .after(cursor)).
-    while len(raw) < max_posts:
+
+    def older():  # the next page of older posts ([] at the end)
+        nonlocal media
         after = ((media.get("paging") or {}).get("cursors") or {}).get("after")
         if not after or after in seen:
-            break
+            return []
         seen.add(after)
         page = _graph(ig_user, fields=base.format(u=username, after=f".after({after})", f=POST_FIELDS))
         media = page["business_discovery"].get("media") or {}
-        batch = media.get("data", [])
+        return media.get("data", [])
+
+    # Page through older posts (Business Discovery pages via .after(cursor)).
+    while len(raw) < max_posts:
+        batch = older()
         if not batch:
             break
         raw += batch
+    # Then further back only while a hand-picked reel is still missing. Those
+    # go in "picked", kept apart so they don't change the stats.
+    extra = []
+    found = lambda: {_code(p.get("permalink")) for p in raw + extra}
+    while set(want) - found() and len(raw) + len(extra) < _PICK_DEPTH:
+        batch = older()
+        if not batch:
+            break
+        extra += batch
+    extra = [p for p in extra if _code(p.get("permalink")) in want]
 
-    uniq = {}
-    for p in raw:
-        uniq[p.get("permalink") or p.get("timestamp")] = p
-    for p in uniq.values():
+    def post(p):
         caption = (p.get("caption") or "").strip().split("\n")[0]
-        out["posts"].append({
+        return {
             "timestamp": p.get("timestamp"),
             "likes": p.get("like_count"),
             "comments": p.get("comments_count"),
@@ -122,7 +162,13 @@ def _fetch_profile(username, max_posts):
             "video": p.get("media_url") if p.get("media_type") == "VIDEO" else None,
             "thumb": p.get("thumbnail_url"),
             "caption": caption[:90],
-        })
+        }
+
+    uniq = {}
+    for p in raw:
+        uniq[p.get("permalink") or p.get("timestamp")] = p
+    out["posts"] = [post(p) for p in uniq.values()]
+    out["picked"] = [post(p) for p in {p.get("permalink"): p for p in extra}.values()]
     out["posts"].sort(key=lambda p: p["timestamp"] or "")
     return out
 

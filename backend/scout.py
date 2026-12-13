@@ -1,12 +1,11 @@
 """The scout summary on each homepage artist screen: the numbers a label /
 A&R person looks at first. Built only from data the scheduled refresh
-already saved (snapshots, the saved Instagram profile, the saved Spotify
-discography); never calls an API.
+already saved (snapshots and the saved Instagram profile); never calls an
+API.
 
     growth      % change in Instagram followers and YouTube views over the
                 last 30 days (7 until there's a month of history; until
                 then, whatever history there is), with the real span in days
-    releases    Spotify releases in the last 90 days + the latest one's date
     breakout    a Reel from the last 30 days with 10x+ their usual views
                 (the median of their other Reels from the last 90 days) AND
                 at least 2x their follower count: rare on purpose
@@ -67,7 +66,7 @@ def _growth(snaps, field, now):
 def artist_scout(a, now=None):
     now = now or datetime.now(timezone.utc)
     out = {"ig_growth": None, "yt_growth": None,
-           "releases_90d": None, "latest_release": None, "breakout": None, "best_reel": None}
+           "breakout": None, "best_reel": None}
 
     snaps = db.get_snapshots(a["id"])
     out["ig_growth"] = _growth(snaps, "instagram_followers", now)
@@ -104,12 +103,6 @@ def artist_scout(a, now=None):
                     out["breakout"] = {"x": round(x), "views": top["views"], "url": top.get("url"),
                                        "date": t.date().isoformat()}
 
-    sid = db.get_spotify_id(a["slug"])
-    sp = db.cache_get(f"spotify:artist:{sid}") if sid else None
-    dates = sorted(d for d in (_when(x.get("release_date")) for x in ((sp or {}).get("albums") or [])) if d)
-    if dates:
-        out["releases_90d"] = sum(1 for d in dates if now - d <= timedelta(days=90))
-        out["latest_release"] = dates[-1].date().isoformat()
     return out
 
 

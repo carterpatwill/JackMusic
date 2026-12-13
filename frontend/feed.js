@@ -48,7 +48,8 @@
 .fd-hint { font-size: 12px; color: rgba(255,255,255,0.7); margin: 2px 0 0; }
 .fd-reel { background: #000000; display: flex; align-items: center; justify-content: center; }
 .fd-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.fd-reel video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #000000; }
+.fd-reel video { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #000000; opacity: 0; transition: opacity 0.25s ease; }
+.fd-reel video.on { opacity: 1; }
 .fd-sound { position: absolute; bottom: 14px; right: 12px; z-index: 3; pointer-events: none; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgba(0,0,0,0.6); padding: 7px 11px; border-radius: 999px; }
 .fd-reel:not(.muted) .fd-sound { display: none; }
 .fd-reel.audible .fd-sound { display: block; }
@@ -98,11 +99,16 @@
   // Only ONE reel on the whole page is live (its video loaded and playing):
   // the current one. Every other reel is a still picture until it becomes
   // current, and a reel that stops being current is stopped and its video
-  // unloaded, so the page never downloads or plays more than one at a time.
+  // unloaded, so the page never plays more than one at a time. One more
+  // reel gets ready (downloads, doesn't play): the next one after the
+  // current reel, or an artist's first reel while you're on their photo,
+  // so a swipe starts it right away. The video fades in over the still
+  // picture once it's actually playing.
   // Phones: swiping to a reel makes it current. Computers: the arrows move
   // to the next / previous reel and start it, or click a reel's picture.
   // The current reel stays current while it's mostly on screen; once it
-  // isn't, the reel nearest the middle of the screen takes over (or none).
+  // isn't, the reel nearest the middle of the screen takes over (or none):
+  // that happens mid-swipe, as soon as the new reel is mostly on screen.
   //
   // Sound: once turned on, it stays on for the whole feed (each new current
   // reel plays with sound). Tap the reel you're hearing to turn it off.
@@ -110,6 +116,7 @@
   // stopped by removing it.
   let soundOn = false;
   let current = null;  // the one live reel
+  let ready = null;    // the one reel downloading ahead, not playing
   function setChip(slide) {
     const c = slide.querySelector(".fd-sound");
     if (c) c.textContent = slide.classList.contains("audible") ? "🔊 Sound on · tap to mute" : "🔊 Tap for sound";
@@ -122,6 +129,7 @@
     if (f) f.remove();
     if (slide.dataset.video) slide.classList.add("muted");
     setChip(slide);
+    if (slide === ready) ready = null;
   }
   function load(slide) {  // Instagram's player (when there's no saved video)
     if (!slide.dataset.src || slide.dataset.video || slide.querySelector("iframe")) return;
@@ -141,6 +149,7 @@
     v.setAttribute("playsinline", "");
     if (slide.dataset.poster) v.poster = slide.dataset.poster;
     v.src = slide.dataset.video;
+    v.addEventListener("playing", () => v.classList.add("on"));  // fade in
     v.addEventListener("error", () => {  // expired link: Instagram's player
       if (!v.getAttribute("src")) return;  // unloaded on purpose
       v.remove();
@@ -175,12 +184,34 @@
     if (slide === current) return;
     if (current) unload(current);
     current = slide || null;
+    if (current === ready) ready = null;  // already downloaded: starts at once
     if (current) {
       current.classList.add("live");
       if (current.dataset.video) { video(current); play(current); }
       else load(current);
     }
     document.querySelectorAll(".fd-artist").forEach((s) => s._arrows && s._arrows());
+    warm();
+  }
+  // Get the reel you'll most likely go to next ready: the one after the
+  // current reel, or the first reel of the artist on screen.
+  function warm() {
+    let to = null;
+    if (current) {
+      const list = [...current.parentElement.querySelectorAll(".fd-reel")];
+      to = list[list.indexOf(current) + 1] || null;
+    } else {
+      let best = 0;
+      document.querySelectorAll(".fd-artist").forEach((sec) => {
+        const f = shown(sec);
+        if (f > best) { best = f; to = sec.querySelector(".fd-reel"); }
+      });
+    }
+    if (to && !to.dataset.video) to = null;  // never preload Instagram's player
+    if (to === ready) return;
+    if (ready && ready !== current) unload(ready);
+    ready = to;
+    if (ready) video(ready).pause();
   }
   // How much of a reel is on screen (0 to 1).
   function shown(el) {
@@ -190,8 +221,10 @@
     const h = Math.min(b.bottom, window.innerHeight) - Math.max(b.top, 0);
     return w > 0 && h > 0 ? (w * h) / (b.width * b.height) : 0;
   }
+  let holdTil = 0;  // the arrows / a click chose a reel: let its scroll finish
   function pick() {
-    if (current && current.isConnected && shown(current) >= 0.6) return;
+    if (Date.now() < holdTil) { clearTimeout(pickT); pickT = setTimeout(pick, holdTil - Date.now()); return; }
+    if (current && current.isConnected && shown(current) >= 0.6) { warm(); return; }
     let best = null, bestD = Infinity;
     const mx = window.innerWidth / 2, my = window.innerHeight / 2;
     document.querySelectorAll(".fd-reel").forEach((s) => {
@@ -201,10 +234,15 @@
       if (d < bestD) { bestD = d; best = s; }
     });
     setCurrent(best);
+    warm();
   }
-  // Wait for scrolling (a swipe, the arrows' smooth scroll) to settle.
+  // Switch as soon as a reel crosses 60% on screen (mid-swipe), with a
+  // short after-scroll check as a backup.
   let pickT = 0;
-  const pickSoon = () => { clearTimeout(pickT); pickT = setTimeout(pick, 160); };
+  const pickSoon = () => { clearTimeout(pickT); pickT = setTimeout(pick, 90); };
+  const seen = "IntersectionObserver" in window
+    ? new IntersectionObserver(() => pick(), { threshold: [0.6] }) : null;
+  const choose = (s) => { holdTil = Date.now() + 700; setCurrent(s); };
   window.addEventListener("scroll", pickSoon, { passive: true });
   window.addEventListener("resize", pickSoon);
 
@@ -258,7 +296,7 @@
     const move = (d) => {
       const k = reelSlides.indexOf(current);
       const to = k < 0 ? (d > 0 ? reelSlides[0] : null) : reelSlides[k + d];
-      if (to) { setCurrent(to); reveal(to); }
+      if (to) { choose(to); reveal(to); }
       else if (d < 0) track.scrollTo({ left: 0, behavior: "smooth" });
       else go(step());
     };
@@ -272,7 +310,7 @@
     if (btn) {
       if (!reels.length) btn.remove();
       else btn.addEventListener("click", () => {
-        if (WIDE()) { setCurrent(reelSlides[0]); reveal(reelSlides[0]); }
+        if (WIDE()) { choose(reelSlides[0]); reveal(reelSlides[0]); }
         else go(slides[0].clientWidth);
       });
     }
@@ -294,7 +332,7 @@
       if (s !== current) {
         // A still reel: it becomes the live one, with sound.
         soundOn = true;
-        setCurrent(s);
+        choose(s);
         reveal(s);
         if (!s.dataset.video) {
           s.classList.add("playing");  // taps now reach Instagram's player
@@ -312,6 +350,7 @@
       s.classList.add("playing");
       window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
     }));
+    if (seen) reelSlides.forEach((s) => seen.observe(s));
     sec._arrows();
     pickSoon();
   }

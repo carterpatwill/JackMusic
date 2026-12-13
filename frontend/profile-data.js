@@ -320,7 +320,7 @@
       draw({
         type: "bar",
         data: { labels: months.map(function (m) { return m.label; }), datasets: [{
-          label: useViews ? "Views" : "Likes", data: months.map(function (m) { return useViews ? m.views : m.likes; }),
+          label: useViews ? "Views" : "Likes", data: months.map(function (m) { return m.posts ? (useViews ? m.views : m.likes) : null; }),
           backgroundColor: "#E7A3CF", hoverBackgroundColor: "#D6249F", borderRadius: 6, maxBarThickness: 56 }] },
         options: {
           maintainAspectRatio: false,

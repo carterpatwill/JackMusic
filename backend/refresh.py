@@ -27,6 +27,7 @@ YT_CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 TIMEOUT = 15
 PAST_ARTIST_EVERY = timedelta(hours=20)  # how often past weeks' artists get a snapshot
 PAST_PER_RUN = 30  # past artists per refresh (6 refreshes a day -> up to 180 a day)
+WATCH_EVERY = timedelta(hours=20)  # watch-list artists: about one snapshot a day
 
 
 class RefreshError(RuntimeError):
@@ -233,9 +234,58 @@ def refresh_week(week_of=None):
         )
         results.append(entry)
 
+    watched = _refresh_watchlist(conn, yt_key, now)
     conn.commit()
     conn.close()
-    return {"week_of": week_of, "captured_at": now, "artists": results}
+    return {"week_of": week_of, "captured_at": now, "artists": results, "watchlist": watched}
+
+
+def _refresh_watchlist(conn, yt_key, now):
+    """Snapshot upcoming artists on the watch list (db.watch_list, never shown
+    on the site) about once a day, so they launch with real growth history.
+    Artists already published (their slug is in `artists`) are skipped: they
+    get the regular snapshots. Each costs 1 YouTube unit (+1 once to find
+    the channel) and 1 Instagram call."""
+    published = {r["slug"] for r in conn.execute("SELECT slug FROM artists").fetchall()}
+    cutoff = (datetime.now(timezone.utc) - WATCH_EVERY).isoformat()
+    out = []
+    for w in conn.execute("SELECT * FROM watchlist ORDER BY added_at ASC").fetchall():
+        if w["slug"] in published:
+            continue
+        last = conn.execute("SELECT MAX(captured_at) AS m FROM watch_snapshots WHERE slug = ?",
+                            (w["slug"],)).fetchone()["m"]
+        if last and last > cutoff:
+            continue
+        entry = {"slug": w["slug"], "name": w["name"], "errors": []}
+        subs = views = ig_followers = None
+        channel_id = w["youtube_channel_id"]
+        if yt_key and w["youtube_url"]:
+            try:
+                if not channel_id:
+                    channel_id = channel_id_from_url(yt_key, w["youtube_url"])
+                    if channel_id:
+                        conn.execute("UPDATE watchlist SET youtube_channel_id = ? WHERE slug = ?",
+                                     (channel_id, w["slug"]))
+                if channel_id:
+                    yt = _yt_channel_stats(yt_key, channel_id)
+                    subs, views = yt["subs"], yt["views"]
+            except Exception as e:  # noqa: BLE001
+                entry["errors"].append(f"youtube: {e}")
+        ig_user = instagram.username_from_url(w["instagram_url"])
+        if ig_user and instagram.configured():
+            try:
+                ig_followers = instagram.followers(ig_user)
+            except Exception as e:  # noqa: BLE001
+                entry["errors"].append(f"instagram: {e}")
+        if subs is not None or views is not None or ig_followers is not None:
+            conn.execute(
+                "INSERT INTO watch_snapshots (slug, captured_at, youtube_subs, youtube_views, instagram_followers) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (w["slug"], now, subs, views, ig_followers),
+            )
+        entry.update(youtube_subs=subs, youtube_views=views, instagram_followers=ig_followers)
+        out.append(entry)
+    return out
 
 
 if __name__ == "__main__":
@@ -254,4 +304,9 @@ if __name__ == "__main__":
         )
         if a["errors"]:
             line += f"  !! {'; '.join(a['errors'])}"
+        print(line)
+    for w in out.get("watchlist") or []:
+        line = f"  watch: {w['name']:<12} views={w['youtube_views']} ig={w['instagram_followers']}"
+        if w["errors"]:
+            line += f"  !! {'; '.join(w['errors'])}"
         print(line)

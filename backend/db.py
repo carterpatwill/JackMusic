@@ -181,6 +181,25 @@ CREATE TABLE IF NOT EXISTS ig_clicks (
     clicked_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ig_clicks_artist ON ig_clicks(artist_id, clicked_at);
+
+CREATE TABLE IF NOT EXISTS watchlist (
+    slug               TEXT PRIMARY KEY,
+    name               TEXT NOT NULL,
+    instagram_url      TEXT,
+    youtube_url        TEXT,
+    youtube_channel_id TEXT,
+    added_at           TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS watch_snapshots (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug                TEXT NOT NULL,
+    captured_at         TEXT NOT NULL,
+    youtube_subs        INTEGER,
+    youtube_views       INTEGER,
+    instagram_followers INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_watch_snapshots ON watch_snapshots(slug, captured_at);
 """
 
 
@@ -517,6 +536,58 @@ def get_week_trends(week_of=None):
         )
     conn.close()
     return {"week_of": week_of, "artists": out}
+
+
+# ------------------------------------------------------------ watch list --
+# Upcoming artists, tracked before they're featured so they launch with real
+# growth history (backend/watch.py). Kept in the DB, not seed.py, because
+# the repo is public: names here never appear on the site or in the code.
+# Nothing public reads these tables; the scheduled refresh fills
+# watch_snapshots (about once a day each) and scout.py adds them to the
+# artist's growth once they're published under the same slug.
+def watch_list():
+    conn = connect()
+    rows = conn.execute("SELECT * FROM watchlist ORDER BY added_at ASC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def watch_add(slug, name, instagram_url=None, youtube_url=None):
+    from datetime import datetime, timezone
+
+    conn = connect()
+    conn.execute(
+        "INSERT INTO watchlist (slug, name, instagram_url, youtube_url, youtube_channel_id, added_at) "
+        "VALUES (?, ?, ?, ?, NULL, ?) ON CONFLICT(slug) DO UPDATE SET name = excluded.name, "
+        "instagram_url = excluded.instagram_url, youtube_url = excluded.youtube_url, "
+        "youtube_channel_id = CASE WHEN COALESCE(watchlist.youtube_url, '') = COALESCE(excluded.youtube_url, '') "
+        "THEN watchlist.youtube_channel_id ELSE NULL END",
+        (slug, name, instagram_url, youtube_url, datetime.now(timezone.utc).isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def watch_remove(slug, keep_history=True):
+    conn = connect()
+    conn.execute("DELETE FROM watchlist WHERE slug = ?", (slug,))
+    if not keep_history:
+        conn.execute("DELETE FROM watch_snapshots WHERE slug = ?", (slug,))
+    conn.commit()
+    conn.close()
+
+
+def watch_snapshots(slug):
+    """An artist's pre-feature snapshots, oldest first (same columns as
+    get_snapshots, minus what the watch list doesn't track)."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT captured_at, youtube_views, youtube_subs, instagram_followers FROM watch_snapshots "
+        "WHERE slug = ? ORDER BY captured_at ASC",
+        (slug,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
 
 
 def get_snapshots(artist_id):

@@ -5,7 +5,9 @@ API.
 
     growth      % change in Instagram followers and YouTube views over the
                 last 30 days (7 until there's a month of history; until
-                then, whatever history there is), with the real span in days
+                then, whatever history there is), with the real span in days.
+                Includes snapshots from before the artist was featured, when
+                they were on the watch list (backend/watch.py).
     breakout    a Reel from the last 30 days with 10x+ their usual views
                 (the median of their other Reels from the last 90 days) AND
                 at least 2x their follower count: rare on purpose
@@ -68,7 +70,9 @@ def artist_scout(a, now=None):
     out = {"ig_growth": None, "yt_growth": None,
            "breakout": None, "best_reel": None}
 
-    snaps = db.get_snapshots(a["id"])
+    # Plus any history from before they were featured (the watch list).
+    snaps = sorted(db.watch_snapshots(a["slug"]) + db.get_snapshots(a["id"]),
+                   key=lambda s: _when(s["captured_at"]) or now)
     out["ig_growth"] = _growth(snaps, "instagram_followers", now)
     out["yt_growth"] = _growth(snaps, "youtube_views", now)
 

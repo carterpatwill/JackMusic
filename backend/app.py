@@ -84,7 +84,7 @@ def _memo(fn):
 
 
 def _BROWSER_KEEPS(path):
-    return path in ("/api/covers", "/api/bg-videos") or (
+    return path in ("/api/covers", "/api/bg-videos", "/api/scout") or (
         path.startswith("/api/artist/") and path.endswith("/top-reels"))
 
 db.init_db()
@@ -348,6 +348,16 @@ def api_tracks(slug: str):
     if not db.get_artist(slug):
         raise HTTPException(status_code=404, detail="Unknown artist.")
     return {"tracks": previews.saved(slug)}
+
+
+@app.get("/api/scout")
+@_memo
+def api_scout(week: Optional[str] = None):
+    """The scout summary on the homepage artist screens (backend/scout.py):
+    growth, engagement, releases, breakout, best reel. Saved data only."""
+    from . import scout
+
+    return {"artists": scout.week_scout(week)}
 
 
 @app.get("/api/covers")

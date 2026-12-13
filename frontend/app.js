@@ -208,7 +208,40 @@ function phoneIntro(a, featured) {
 // Phones: the first screen of each artist in the full-screen feed (feed.js):
 // their photo edge to edge, then featured tag or genre, name, numbers, Full
 // profile, and a button into their reels.
-function feedIntro(a, featured, i, n, hot) {
+// The scout summary (GET /api/scout, backend/scout.py): the numbers a label
+// or A&R person checks first. Growth (Instagram followers, YouTube views)
+// over the last 30 days (7, or fewer, while history builds up; the label
+// says how many), engagement rate, releases in the last 90 days, a breakout
+// flag (a Reel far above their usual views and their follower count), and
+// their best Reel. Saved data only.
+const pctText = (p) => `${p > 0 ? "+" : p < 0 ? "\u2212" : ""}${Math.abs(p)}%`;
+const dayText = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+function scoutBlock(sc) {
+  if (!sc) return "";
+  const cells = [];
+  const growth = (g, what) => {
+    if (!g) return;
+    cells.push([pctText(g.pct), `${what} · ${g.days} day${g.days === 1 ? "" : "s"}`, g.pct > 0 ? "up" : g.pct < 0 ? "down" : ""]);
+  };
+  growth(sc.ig_growth, "IG followers");
+  growth(sc.yt_growth, "YouTube views");
+  if (sc.engagement != null) cells.push([`${sc.engagement}%`, "engagement"]);
+  if (sc.releases_90d) cells.push([String(sc.releases_90d), `release${sc.releases_90d === 1 ? "" : "s"} · 90 days`]);
+  else if (sc.latest_release) cells.push([dayText(sc.latest_release), "latest release"]);
+  const b = sc.best_reel;
+  return `
+      ${cells.length ? `<div class="fd-scout">${cells.map(([v, k, cls]) =>
+        `<span class="fd-stat${cls ? " " + cls : ""}"><b>${esc(v)}</b><small>${esc(k)}</small></span>`).join("")}</div>` : ""}
+      ${b && b.url ? `<a class="fd-best" href="${esc(b.url)}" target="_blank" rel="noopener">Best reel: ${esc(fmt(b.views))} views · ${esc(dayText(b.date))} <span aria-hidden="true">\u2197</span></a>` : ""}`;
+}
+function breakoutPill(sc) {
+  const b = sc && sc.breakout;
+  return b && b.url
+    ? `<a class="fd-break" href="${esc(b.url)}" target="_blank" rel="noopener">\u26a1 Breakout · a Reel hit ${esc(b.x)}x their usual views</a>`
+    : "";
+}
+
+function feedIntro(a, featured, i, n, hot, sc) {
   // (The name is pinned at the top of the screen by feed.js.)
   const wide = window.innerWidth >= 700;
   const hint = wide
@@ -220,9 +253,10 @@ function feedIntro(a, featured, i, n, hot) {
     <div class="fd-info">
       ${featured ? `<span class="fd-eyebrow">★ Featured Pick</span>` : ""}
       ${hot ? `<span class="fd-hot">🔥 Hot pick · up ${esc(hot)}% this week</span>` : ""}
+      ${breakoutPill(sc)}
       ${genreLabel(a)}
-      ${statsRow(a)}
-      <div class="fd-actions">${profileButton(a)}<button type="button" class="fd-reels-btn">Reels →</button></div>
+      ${scoutBlock(sc)}
+      <div class="fd-actions">${profileButton(a)}</div>
       <p class="fd-hint">${hint}</p>
     </div>`;
 }
@@ -266,12 +300,14 @@ async function loadArtists() {
     if (feedEl && window.QDFeed) {
       document.body.classList.add("feed-on");
       const order = featured ? [featured, ...others] : others;
-      let hot = {};
-      try {
-        const m = await fetch("/api/market").then((r) => (r.ok ? r.json() : {}));
-        (m.artists || []).forEach((x) => { if (x.hot) hot[x.slug] = (Math.round(x.week_pct * 10) / 10).toString(); });
-      } catch (e) { /* no badge */ }
-      QDFeed.mount(feedEl, order, { intro: (a, i, n) => feedIntro(a, a === featured, i, n, hot[a.slug]) });
+      let hot = {}, scout = {};
+      const [m, sc] = await Promise.all([
+        fetch("/api/market").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+        fetch("/api/scout").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+      ]);
+      (m.artists || []).forEach((x) => { if (x.hot) hot[x.slug] = (Math.round(x.week_pct * 10) / 10).toString(); });
+      scout = sc.artists || {};
+      QDFeed.mount(feedEl, order, { intro: (a, i, n) => feedIntro(a, a === featured, i, n, hot[a.slug], scout[a.slug]) });
       featuredEl.innerHTML = "";
       return;
     }

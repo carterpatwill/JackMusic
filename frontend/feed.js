@@ -42,7 +42,15 @@
 .fd-info .card-stat small { font-size: 11px; color: rgba(255,255,255,0.75); }
 .fd-info .card-stat.up b { color: #7BE36F; }
 .fd-info .see-data { flex-basis: 100%; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: underline; text-underline-offset: 4px; }
-.fd-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.fd-break { align-self: flex-start; font-size: 13px; font-weight: 800; color: #111111; background: #FFD23F; padding: 6px 12px; border-radius: 999px; text-decoration: none; box-shadow: 0 6px 18px rgba(255,210,63,0.3); }
+.fd-scout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; max-width: 460px; }
+.fd-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fd-stat b { font-family: 'Archivo Black', sans-serif; font-size: 22px; line-height: 1.05; color: #FFFFFF; }
+.fd-stat.up b { color: #7BE36F; }
+.fd-stat.down b { color: #FF8A80; }
+.fd-stat small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.75); }
+.fd-best { align-self: flex-start; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: underline; text-underline-offset: 4px; }
+.fd-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
 .fd-actions .profile-btn { color: #111111; background: #FFFFFF; text-decoration: none; padding: 12px 18px; border-radius: 999px; font-size: 15px; }
 .fd-reels-btn { font: inherit; font-size: 15px; font-weight: 700; color: #FFFFFF; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.4); padding: 11px 16px; border-radius: 999px; cursor: pointer; }
 .fd-hint { font-size: 12px; color: rgba(255,255,255,0.7); margin: 2px 0 0; }

@@ -40,7 +40,7 @@ def main(argv=None):
     s.add_argument("slug")
     args = ap.parse_args(argv)
 
-    db.init_db()
+    db.ensure_schema()  # never init_db(): it would sync a local draft seed.py into the live DB
     if args.cmd == "add":
         if not args.instagram and not args.youtube:
             sys.exit("Give at least --instagram or --youtube, or there's nothing to track.")

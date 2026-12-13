@@ -224,6 +224,16 @@ def init_db():
     conn.close()
 
 
+def ensure_schema():
+    """Create any missing tables, WITHOUT syncing seed.py. For tools that run
+    against the live DB from a laptop (backend/watch.py): init_db() would
+    publish whatever draft week is in the local seed.py."""
+    conn = connect()
+    conn.executescript(SCHEMA)
+    _migrate(conn)
+    conn.close()
+
+
 def _columns(conn, table):
     if isinstance(conn, _PgConn):
         rows = conn.execute(

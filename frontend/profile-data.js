@@ -279,10 +279,13 @@
       var now = new Date();
       var thisMonth = now.getUTCFullYear() + "-" + String(now.getUTCMonth() + 1).padStart(2, "0");
       order = order.filter(function (k) { return k < thisMonth; });
-      // Include months with no posts (as zero) so the timeline isn't squished.
+      // Include months with no posts (as zero) so the timeline isn't squished,
+      // and run it up to the last finished month even if the artist hasn't
+      // posted since (a quiet month shows as zero, not missing).
       if (order.length) {
         var full = [], y = +order[0].slice(0, 4), mo = +order[0].slice(5, 7);
-        var endY = +order[order.length - 1].slice(0, 4), endM = +order[order.length - 1].slice(5, 7);
+        var endY = now.getUTCFullYear(), endM = now.getUTCMonth();  // last month (1-12)
+        if (endM === 0) { endY--; endM = 12; }
         while (y < endY || (y === endY && mo <= endM)) {
           full.push(y + "-" + String(mo).padStart(2, "0"));
           mo++; if (mo > 12) { mo = 1; y++; }

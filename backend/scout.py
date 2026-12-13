@@ -6,9 +6,6 @@ discography); never calls an API.
     growth      % change in Instagram followers and YouTube views over the
                 last 30 days (7 until there's a month of history; until
                 then, whatever history there is), with the real span in days
-    engagement  average likes + comments per post / followers, over the last
-                12 posts that are at least 2 days old (newer ones are still
-                collecting likes). None when the artist hides likes.
     releases    Spotify releases in the last 90 days + the latest one's date
     breakout    a Reel from the last 30 days with 10x+ their usual views
                 (the median of their other Reels from the last 90 days) AND
@@ -23,7 +20,6 @@ from statistics import median
 
 from . import db, instagram
 
-ENGAGE_POSTS = 12
 SETTLE_DAYS = 2        # posts younger than this are still collecting views/likes
 BREAKOUT_X = 10.0
 BREAKOUT_VS_FOLLOWERS = 2.0
@@ -70,7 +66,7 @@ def _growth(snaps, field, now):
 
 def artist_scout(a, now=None):
     now = now or datetime.now(timezone.utc)
-    out = {"ig_growth": None, "yt_growth": None, "engagement": None,
+    out = {"ig_growth": None, "yt_growth": None,
            "releases_90d": None, "latest_release": None, "breakout": None, "best_reel": None}
 
     snaps = db.get_snapshots(a["id"])
@@ -87,12 +83,6 @@ def artist_scout(a, now=None):
             if t:
                 posts.append((t, p))
         posts.sort(key=lambda x: x[0])
-        settled = [(t, p) for t, p in posts if now - t >= timedelta(days=SETTLE_DAYS)]
-
-        recent = [p for _, p in settled[-ENGAGE_POSTS:] if p.get("likes") is not None]
-        if followers and len(recent) >= 3:
-            per = sum((p.get("likes") or 0) + (p.get("comments") or 0) for p in recent) / len(recent)
-            out["engagement"] = round(per / followers * 100, 1)
 
         reels = [(t, p) for t, p in posts if p.get("type") == "reel" and p.get("views") is not None]
         last30 = [(t, p) for t, p in reels if now - t <= timedelta(days=30)]

@@ -211,7 +211,7 @@ function phoneIntro(a, featured) {
 // The scout summary (GET /api/scout, backend/scout.py): the numbers a label
 // or A&R person checks first. Growth (Instagram followers, YouTube views)
 // over the last 30 days (7, or fewer, while history builds up; the label
-// says how many), engagement rate, releases in the last 90 days, a breakout
+// says how many), releases in the last 90 days, a breakout
 // flag (a Reel far above their usual views and their follower count), and
 // their best Reel. Saved data only.
 const pctText = (p) => `${p > 0 ? "+" : p < 0 ? "\u2212" : ""}${Math.abs(p)}%`;
@@ -225,7 +225,6 @@ function scoutBlock(sc) {
   };
   growth(sc.ig_growth, "IG followers");
   growth(sc.yt_growth, "YouTube views");
-  if (sc.engagement != null) cells.push([`${sc.engagement}%`, "engagement"]);
   if (sc.releases_90d) cells.push([String(sc.releases_90d), `release${sc.releases_90d === 1 ? "" : "s"} · 90 days`]);
   else if (sc.latest_release) cells.push([dayText(sc.latest_release), "latest release"]);
   const b = sc.best_reel;

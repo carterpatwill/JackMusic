@@ -51,9 +51,41 @@ async def revalidate_static(request: Request, call_next):
     still get a fast 304 when nothing changed), so edits show up without a
     hard refresh."""
     response = await call_next(request)
-    if not request.url.path.startswith("/api/"):
+    path = request.url.path
+    if not path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-cache"
+    elif request.method == "GET" and response.status_code == 200 and _BROWSER_KEEPS(path):
+        # Saved data that changes a few times a day: browsers may keep it
+        # for 5 minutes (same as the server's own memory, _memo).
+        response.headers["Cache-Control"] = f"public, max-age={MEMO_SECONDS}"
     return response
+
+
+# Slow-to-build answers made from saved data (the cover wall, background
+# videos, each artist's reels) are kept in memory for a few minutes, so most
+# visits skip the database round-trips. Never anything per-user.
+MEMO_SECONDS = 300
+_memo_store = {}
+
+
+def _memo(fn):
+    import functools
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        key = (fn.__name__, args, tuple(sorted(kwargs.items())))
+        hit = _memo_store.get(key)
+        if hit and time.time() - hit[0] < MEMO_SECONDS:
+            return hit[1]
+        out = fn(*args, **kwargs)
+        _memo_store[key] = (time.time(), out)
+        return out
+    return wrapper
+
+
+def _BROWSER_KEEPS(path):
+    return path in ("/api/covers", "/api/bg-videos") or (
+        path.startswith("/api/artist/") and path.endswith("/top-reels"))
 
 db.init_db()
 
@@ -196,6 +228,7 @@ def api_artist(slug: str):
 
 
 @app.get("/api/artist/{slug}/top-reels")
+@_memo
 def api_top_reels(slug: str):
     """The 5 reels in the artist's homepage phone: the hand-picked music reels
     in seed.MUSIC_REELS (most viewed first), else their 5 most-viewed reels.
@@ -286,6 +319,7 @@ def _bg_videos(artist):
 
 
 @app.get("/api/bg-videos")
+@_memo
 def api_bg_videos(artist: Optional[str] = None):
     """Music videos to show behind sections (bg-video.js): this week's
     artists, or ?artist=<slug> for one artist's profile. Saved YouTube data
@@ -317,12 +351,16 @@ def api_tracks(slug: str):
 
 
 @app.get("/api/covers")
+@_memo
 def api_covers(artist: Optional[str] = None, all: bool = False):
     """Album / single covers for the moving strips, from the Spotify data the
     scheduled refresh already saved (no API calls here). Homepage: up to 8
     newest releases per artist, this week's artists first, mixed so one
     artist doesn't fill a whole row. ?artist=<slug>: every release of that
-    one artist (their profile page)."""
+    one artist (their profile page). ?all=1 (the homepage's cover wall): a
+    lighter pick, COVER_WALL_MAX in all: per artist, the songs on their
+    profile's record player first, then their newest; up to 8 for this
+    week's artists, 4 for earlier weeks'."""
     if artist:
         a = db.get_artist(artist)
         if not a:
@@ -333,12 +371,14 @@ def api_covers(artist: Optional[str] = None, all: bool = False):
             "name": x.get("name"), "image": x["image"], "url": x.get("url") or "",
         } for x in ((saved or {}).get("albums") or []) if x.get("image")]}
     per_artist = []
-    for week in db.get_weeks():
+    for n_week, week in enumerate(db.get_weeks()):
         for a in db.week_artists(week):
             sid = db.get_spotify_id(a["slug"])
             saved = db.cache_get(f"spotify:artist:{sid}") if sid else None
             albums = [x for x in ((saved or {}).get("albums") or []) if x.get("image")]
-            if not all:  # ?all=1: every release (the homepage's cover wall)
+            if all:
+                albums = _wall_pick(a["slug"], albums, 8 if n_week == 0 else 4)
+            else:
                 albums = albums[:8]
             if albums:
                 per_artist.append([{
@@ -348,7 +388,29 @@ def api_covers(artist: Optional[str] = None, all: bool = False):
     covers = []
     for i in range(max((len(x) for x in per_artist), default=0)):
         covers += [x[i] for x in per_artist if i < len(x)]
+    if all:
+        covers = covers[:COVER_WALL_MAX]
     return {"covers": covers}
+
+
+COVER_WALL_MAX = 72
+
+
+def _wall_pick(slug, albums, n):
+    """An artist's covers for the homepage wall: the releases holding the
+    songs on their profile's record player (in that order), then newest."""
+    import re
+    from . import previews
+
+    featured = []
+    for t in previews.saved(slug)[:6]:
+        for name in (re.sub(r"\s+-\s+(single|ep)$", "", t.get("album") or "", flags=re.I), t.get("title")):
+            k = previews.norm(name)
+            if k and k not in featured:
+                featured.append(k)
+    rank = lambda x: featured.index(previews.norm(x.get("name"))) if previews.norm(x.get("name")) in featured else len(featured)
+    albums = sorted(albums, key=lambda x: x.get("release_date") or "", reverse=True)
+    return sorted(albums, key=rank)[:n]
 
 
 @app.get("/api/artist/{slug}/spotify")

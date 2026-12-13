@@ -31,9 +31,15 @@
 .covers.small .cover-cap { display: none; }
 .hero-wall { position: absolute; inset: -30px 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; overflow: hidden; opacity: 0; transition: opacity 1.2s ease; }
 .hero-wall.on { opacity: 1; }
-.hero-wall .covers-track { gap: 12px; }
-.hero-wall .cover { width: clamp(84px, 10vw, 148px); border-radius: 10px; filter: brightness(0.4) saturate(0.85); transition: filter 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease; }
-.hero-wall .cover:hover { filter: none; transform: scale(1.12); box-shadow: 0 16px 36px rgba(0,0,0,0.55); z-index: 2; }
+.hero-wall .covers-track { gap: 12px; will-change: transform; }
+.hero-wall.paused .covers-track { animation-play-state: paused; }
+/* Dimmed with a dark layer on each cover (cheap to animate), not a
+   brightness filter (redrawn on every moving cover, every frame). */
+.hero-wall .cover { width: clamp(84px, 10vw, 148px); border-radius: 10px; transition: transform 0.35s ease, box-shadow 0.35s ease; }
+.hero-wall .cover::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.6); transition: opacity 0.35s ease; pointer-events: none; }
+.hero-wall .cover .cover-cap { z-index: 1; }
+.hero-wall .cover:hover::after { opacity: 0; }
+.hero-wall .cover:hover { transform: scale(1.12); box-shadow: 0 16px 36px rgba(0,0,0,0.55); z-index: 2; }
 .covers-title { font-family: 'Archivo Black', sans-serif; font-size: 22px; margin: 0 0 12px 0; color: #2F5D3A; }
 @media (prefers-reduced-motion: reduce) {
   .covers-track { animation: none; }
@@ -75,9 +81,12 @@
     </div>`;
   }
 
-  // The homepage's cover wall behind "Quigley Discovery": every saved cover,
-  // dealt out across enough rows to fill the screen, rows drifting in
-  // alternating directions. Covers are dimmed; the one you hover lights up.
+  // The homepage's cover wall behind "Quigley Discovery": the server's pick
+  // of ~70 covers (record-player songs first, then newest), dealt out across
+  // enough rows to fill the screen, rows drifting in alternating directions.
+  // Each row repeats only as much as it takes to cover the screen (twice
+  // over, for a seamless loop), and the drift pauses once the wall is
+  // scrolled off screen. Covers are dimmed; the one you hover lights up.
   function wall(root) {
     fetch("/api/covers?all=1")
       .then((r) => (r.ok ? r.json() : { covers: [] }))
@@ -95,7 +104,8 @@
         all.forEach((c, i) => rows[i % rowsN].push(c));
         root.innerHTML = rows.map((list, i) => {
           let base = list.slice();
-          while (base.length < 16) base = base.concat(list);
+          const need = Math.ceil(window.innerWidth / (tileW + 12)) + 1;
+          while (base.length < need) base = base.concat(list);
           const secs = base.length * (3 + (i % 3) * 0.6);  // slightly different speeds
           const tiles = base.map((c) => tile(c, true)).join("");
           return `<div class="covers-row${i % 2 ? " reverse" : ""}"><div class="covers-track" style="animation-duration:${secs}s">${tiles}${tiles}</div></div>`;
@@ -103,6 +113,9 @@
         const hero = root.closest(".hero");
         if (hero) hero.classList.add("has-wall");
         requestAnimationFrame(() => root.classList.add("on"));
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(([e]) => root.classList.toggle("paused", !e.isIntersecting)).observe(root);
+        }
       })
       .catch(() => {});
   }

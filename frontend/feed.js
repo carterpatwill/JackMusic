@@ -14,7 +14,7 @@
 // rest show a still picture. Phones: swipe to a reel to start it.
 // Computers: the arrows (or a click on a reel) start the next one. Moving
 // on stops and unloads the old reel. It plays muted on its own; one tap
-// turns the sound on for the whole feed (each reel you move to plays with
+// turns the sound on for that artist (each of their reels you move to plays with
 // sound); tap the reel you're hearing to turn it off. Reels play from the
 // saved video file; if that link has expired, Instagram's player is used
 // instead. Reels come from /api/artist/<slug>/top-reels (saved Instagram
@@ -110,8 +110,8 @@
   // isn't, the reel nearest the middle of the screen takes over (or none):
   // that happens mid-swipe, as soon as the new reel is mostly on screen.
   //
-  // Sound: once turned on, it stays on for the whole feed (each new current
-  // reel plays with sound). Tap the reel you're hearing to turn it off.
+  // Sound: once turned on, it stays on while you move through that artist's
+  // reels (each one plays with sound); another artist's reels start muted. Tap the reel you're hearing to turn it off.
   // Instagram's player (the fallback) can't be paused from outside, so it's
   // stopped by removing it.
   let soundOn = false;
@@ -121,10 +121,55 @@
     const c = slide.querySelector(".fd-sound");
     if (c) c.textContent = slide.classList.contains("audible") ? "🔊 Sound on · tap to mute" : "🔊 Tap for sound";
   }
+  // The video players: just 2, reused for every reel (the one playing and
+  // the one getting ready). Phones (iPhone Safari especially) only allow
+  // sound on a player that a tap has started, so the tap that turns the
+  // sound on "unlocks" both, and they stay allowed as they move from reel to
+  // reel. A brand-new player per reel would come up muted now and then.
+  const pool = [];
+  function player() {
+    let v = pool.find((p) => !p._slide || (p._slide !== current && p._slide !== ready));
+    if (v) { if (v._slide) unload(v._slide); return v; }
+    return makePlayer();
+  }
+  function makePlayer() {
+    const v = document.createElement("video");
+    v.loop = true; v.playsInline = true; v.preload = "auto";
+    v.setAttribute("playsinline", "");
+    v.addEventListener("playing", () => v.classList.add("on"));  // fade in
+    v.addEventListener("error", () => {  // expired link: Instagram's player
+      const slide = v._slide;
+      if (!slide || !v.getAttribute("src")) return;  // unloaded on purpose
+      unload(slide);
+      delete slide.dataset.video;
+      slide.classList.remove("muted", "audible");
+      const c = slide.querySelector(".fd-sound");
+      if (c) c.remove();
+      if (slide === current) load(slide);
+    });
+    pool.push(v);
+    return v;
+  }
+  function unlock() {  // inside the sound tap: allow sound on both players
+    while (pool.length < 2) makePlayer();
+    pool.forEach((v) => {
+      if (v._slide && v._slide === current) return;
+      const was = v.muted;
+      v.muted = false;
+      const p = v.play();
+      v.pause();
+      v.muted = was;
+      if (p && p.catch) p.catch(() => {});
+    });
+  }
   function unload(slide) {
     slide.classList.remove("live", "playing", "audible");
     const v = slide.querySelector("video");
-    if (v) { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }
+    if (v) {
+      v._slide = null;
+      v.pause(); v.removeAttribute("src"); v.load(); v.remove();
+      v.classList.remove("on");
+    }
     const f = slide.querySelector("iframe");
     if (f) f.remove();
     if (slide.dataset.video) slide.classList.add("muted");
@@ -141,24 +186,15 @@
     f.allow = "autoplay; encrypted-media; picture-in-picture; web-share";
     slide.insertBefore(f, slide.firstChild);
   }
-  function video(slide) {  // the saved video file
+  function video(slide) {  // the saved video file, in one of the 2 players
     let v = slide.querySelector("video");
     if (v) return v;
-    v = document.createElement("video");
-    v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
-    v.setAttribute("playsinline", "");
-    if (slide.dataset.poster) v.poster = slide.dataset.poster;
+    v = player();
+    v._slide = slide;
+    v.muted = true;
+    v.classList.remove("on");
+    v.poster = slide.dataset.poster || "";
     v.src = slide.dataset.video;
-    v.addEventListener("playing", () => v.classList.add("on"));  // fade in
-    v.addEventListener("error", () => {  // expired link: Instagram's player
-      if (!v.getAttribute("src")) return;  // unloaded on purpose
-      v.remove();
-      delete slide.dataset.video;
-      slide.classList.remove("muted", "audible");
-      const c = slide.querySelector(".fd-sound");
-      if (c) c.remove();
-      if (slide === current) load(slide);
-    });
     slide.insertBefore(v, slide.firstChild);
     return v;
   }
@@ -170,22 +206,34 @@
     slide.classList.toggle("muted", !soundOn);
     slide.classList.toggle("audible", soundOn);
     setChip(slide);
-    v.play().catch(() => {
-      // The browser wants a tap first: keep it playing muted, ask for a tap.
+    const muteIt = () => {
       v.muted = true;
       slide.classList.add("muted");
       slide.classList.remove("audible");
       setChip(slide);
       v.play().catch(() => {});
+    };
+    v.play().catch((err) => {
+      if (v._slide !== slide || slide !== current) return;  // moved on meanwhile
+      // Only a real "needs a tap first" refusal mutes it (it keeps playing
+      // muted and asks for a tap); a hiccup mid-swipe just tries again.
+      if (err && err.name === "NotAllowedError") muteIt();
+      else v.play().catch((e2) => { if (e2 && e2.name === "NotAllowedError") muteIt(); });
     });
     if (soundOn) window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
   }
+  // Sound stays on while you move between one artist's reels; moving to
+  // another artist's reels turns it off (tap again to hear them).
+  let soundSec = null;
   function setCurrent(slide) {
     if (slide === current) return;
     if (current) unload(current);
     current = slide || null;
     if (current === ready) ready = null;  // already downloaded: starts at once
     if (current) {
+      const sec = current.closest(".fd-artist");
+      if (soundOn && soundSec && sec !== soundSec) soundOn = false;
+      if (soundOn) soundSec = sec;
       current.classList.add("live");
       if (current.dataset.video) { video(current); play(current); }
       else load(current);
@@ -332,8 +380,10 @@
       if (s !== current) {
         // A still reel: it becomes the live one, with sound.
         soundOn = true;
+        soundSec = sec;
         choose(s);
         reveal(s);
+        unlock();
         if (!s.dataset.video) {
           s.classList.add("playing");  // taps now reach Instagram's player
           window.dispatchEvent(new CustomEvent("qd:sound-start", { detail: { from: "feed" } }));
@@ -341,10 +391,12 @@
         return;
       }
       if (s.dataset.video) {
-        // Tap the reel you're hearing: sound off (for every reel). Tap it
-        // while muted: sound on, here and on the reels you move to next.
+        // Tap the reel you're hearing: sound off. Tap it while muted: sound
+        // on, here and on this artist's other reels as you move along.
         soundOn = !s.classList.contains("audible");
+        if (soundOn) soundSec = sec;
         play(s);
+        if (soundOn) unlock();
         return;
       }
       s.classList.add("playing");

@@ -593,3 +593,6 @@ body.feed-on #featured, body.feed-on .rail-head, body.feed-on #artist-grid { dis
   .at-wk { display: none; }
   .at-chart { height: 260px; }
 }
+
+/* Copyright line at the bottom of every page except the homepage (which has its own footer row). */
+.site-copy { display: block; font-size: 13px; padding-top: 24px; padding-bottom: 32px; }

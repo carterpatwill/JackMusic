@@ -18,6 +18,7 @@ tracking on its own schedule.
 """
 
 import argparse
+import os
 import sys
 
 from . import db
@@ -40,6 +41,13 @@ def main(argv=None):
     s.add_argument("slug")
     args = ap.parse_args(argv)
 
+    try:  # DATABASE_URL lives in .env; without it USE_LIVE_DB=1 silently used data.db
+        from dotenv import load_dotenv
+        load_dotenv()
+    except ImportError:
+        pass
+    if os.environ.get("USE_LIVE_DB", "").strip() == "1" and not db.using_postgres():
+        sys.exit("USE_LIVE_DB=1 but no DATABASE_URL found in .env, so this would only change data.db.")
     db.ensure_schema()  # never init_db(): it would sync a local draft seed.py into the live DB
     if args.cmd == "add":
         if not args.instagram and not args.youtube:

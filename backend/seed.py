@@ -13,8 +13,8 @@ the archive (/archive.html). (`--reseed` wipes every week; avoid it once there
 is history you want to keep.)
 """
 
-CURRENT_WEEK = "2026-12-07"
-CURRENT_WEEK_LABEL = "Week of Dec 8, 2026"
+CURRENT_WEEK = "2026-12-15"
+CURRENT_WEEK_LABEL = "Week of Dec 15, 2026"
 
 # Site-level brand images (not tied to one artist)
 HERO_IMAGE = "4f12d7bf223e102db5eb1f722bebd02e.jpg"
@@ -29,91 +29,92 @@ _FONTS = {
     "sorean": "'Sorean', 'Archivo Black', sans-serif",
 }
 
+# DRAFT (week of Dec 15): blurbs, photos, fonts, featured pick and reels still to come.
 ARTISTS = [
     {
-        "slug": 'gerald-wicks',
-        "name": 'Gerald Wicks',
-        "tag": 'Indie R&B',
+        "slug": 'elzzz',
+        "name": 'Elzzz',
+        "tag": 'Alternative Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Based in NYC, Gerald just released his debut project “in progress” an absolute master class. Modern R&B is a difficult space to break into but with a mix of high-quality and unique music and visuals, Gerald is able to build his world",
-        "spotify_id": "5DaV77n1eRat9PwktoVnPQ",
-        "youtube_url": "https://www.youtube.com/watch?v=oQpRYj7plio",
-        "instagram_url": "https://www.instagram.com/gerald_wicks/",
-        "card_photo": "54a54174f2ca5ef6ecf27f4060a357af.jpg",
-        "title_font": _FONTS["sorean"],
-        "profile_href": "/artist-geraldwicks.html",
-        "invest_href": "/invest.html?artist=gerald-wicks",
+        "bio": "",  # TODO blurb from the week doc
+        "spotify_id": None,
+        "youtube_url": 'https://www.youtube.com/watch?v=mQLSzKbbuXg',
+        "instagram_url": "https://www.instagram.com/elzzzino/",
+        "card_photo": None,  # TODO photo
+        "title_font": _FONTS["sorean"],  # TODO font
+        "profile_href": "/artist-elzzz.html",
+        "invest_href": "/invest.html?artist=elzzz",
         "is_featured": 1,
         "sort_order": 0,
     },
     {
-        "slug": 'icxn',
-        "name": 'ICXN',
-        "tag": 'Hip-Hop/R&B',
-        "tag_color": "#1F4024",
-        "tag_bg": "rgba(31,64,36,0.14)",
-        "bio": "London based artist ICXN is going to be a global superstar. His most recent album Tenki exploded the title track  The title Track Tenki samples a a traditional Sierra Leonean Krio melody, his mother used to sing. ICXN’s sierra leonean roots have made him a star in the country recently traveling to preform a sold out show there, and adding other sierra leonean british artist and movie star Idris elba",
-        "spotify_id": "4sSWCS9Anbnw2MCtWW9LOj",
-        "youtube_url": "https://www.youtube.com/watch?v=oNcLj9DoPzQ",
-        "instagram_url": "https://www.instagram.com/icxn/",
-        "card_photo": "95ea79b9559e24ddc5266f409f1d8895.jpg",
-        "title_font": _FONTS["sorean"],
-        "profile_href": "/artist-icxn.html",
-        "invest_href": "/invest.html?artist=icxn",
+        "slug": 'reale',
+        "name": 'Reale',
+        "tag": 'Hyperpop / Electronic Rap',
+        "tag_color": "#2F7A1A",
+        "tag_bg": "rgba(79,145,48,0.16)",
+        "bio": "",  # TODO blurb from the week doc
+        "spotify_id": None,
+        "youtube_url": None,
+        "instagram_url": "https://www.instagram.com/rea___le/",
+        "card_photo": None,  # TODO photo
+        "title_font": _FONTS["sorean"],  # TODO font
+        "profile_href": "/artist-reale.html",
+        "invest_href": "/invest.html?artist=reale",
         "is_featured": 0,
         "sort_order": 1,
     },
     {
-        "slug": 'mynameisntjmack',
-        "name": 'Mynameisntjmack',
-        "tag": 'Hip Hop/Rap',
-        "tag_color": "#5C7A4A",
-        "tag_bg": "rgba(140,168,110,0.18)",
-        "bio": "Mynameisntjmack is not new to this. He's been releasing great music for the better part of 7 years, and he's got a smooth flow. Now in a new era since cutting his hair to show off his face, he's coming out into who he is as an artist.",
-        "spotify_id": "7HY1ISUuRotG01FVu0PKWh",
-        "youtube_url": "https://www.youtube.com/channel/UCKtKddK9zy2BiYhcq5Pb0IQ",  # @mynameisntjmack
-        "instagram_url": "https://www.instagram.com/mynameisntjmack/",
-        "card_photo": "82f817fc4fbcc257635756a97d7b3555.jpg",
-        "title_font": _FONTS["sorean"],
-        "profile_href": "/artist-mynameisntjmack.html",
-        "invest_href": "/invest.html?artist=mynameisntjmack",
-        "is_featured": 0,
-        "sort_order": 4,
-    },
-    {
-        "slug": 'drizzz',
-        "name": 'Drizzz',
-        "tag": 'UK Drill',
+        "slug": 'xella-red',
+        "name": 'Xella Red',
+        "tag": 'Hip-Hop/Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Drizzz was born in London, spent two years in Nigeria and now lives in Sydney. He first blew up off “Who's Dat,” released at 16 in 2025, and won Unearthed High, the Australian competition for the most talented high school artist. His age really stands out in the quality of his discography and the confidence in his vision. He brings the UK drill sound to a place where nobody's making that on his level.",
-        "spotify_id": "1cr4aKJ1SFmSVZBbmukJB0",
-        "youtube_url": "https://www.youtube.com/channel/UCl8R1yBAVuQQmNLFjNi7P3Q",  # @drizzzfr (an @handle link never resolved, so no stats)
-        "instagram_url": "https://www.instagram.com/drizzzfr/",
-        "card_photo": "1bf070a91fb10c348207435b81a8a6ee.jpg",
-        "title_font": _FONTS["adventure"],
-        "profile_href": "/artist-drizzz.html",
-        "invest_href": "/invest.html?artist=drizzz",
+        "bio": "",  # TODO blurb from the week doc
+        "spotify_id": '1L0cXYzWFWoPTyKLHRtORm',
+        "youtube_url": 'https://www.youtube.com/channel/UCojsxBfjySkTn719X5c6ZKQ',
+        "instagram_url": "https://www.instagram.com/xellared/",
+        "card_photo": None,  # TODO photo
+        "title_font": _FONTS["sorean"],  # TODO font
+        "profile_href": "/artist-xellared.html",
+        "invest_href": "/invest.html?artist=xella-red",
         "is_featured": 0,
         "sort_order": 2,
     },
     {
-        "slug": 'elm-jack',
-        "name": 'Elm Jack',
-        "tag": 'Indie',
+        "slug": 'victoria',
+        "name": 'V!ctoria',
+        "tag": 'R&B / Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "Elm Jack is an indie group of two sons who had the idea to make music together, with their dads as the face of the operation. It's a super unique mix of R&B and indie, all really high quality and eye-catching, and that's why they're going to blow up.",
-        "spotify_id": "6cqD9al5Ez8vsr8eFDor7c",
-        "youtube_url": "https://www.youtube.com/channel/UCUuKwUlKZ4kXeiskchEulgQ",
-        "instagram_url": "https://www.instagram.com/elmjackelmjack/",
-        "card_photo": "458aab6ce26a26d0a1ea69d6d5a5feba.jpg",
-        "title_font": _FONTS["vintage2"],
-        "profile_href": "/artist-elmjack.html",
-        "invest_href": "/invest.html?artist=elm-jack",
+        "bio": "",  # TODO blurb from the week doc
+        "spotify_id": '1TIGLYKA8kApefnVSPuhWS',
+        "youtube_url": None,
+        "instagram_url": None,  # TODO Instagram
+        "card_photo": None,  # TODO photo
+        "title_font": _FONTS["sorean"],  # TODO font
+        "profile_href": "/artist-victoria.html",
+        "invest_href": "/invest.html?artist=victoria",
         "is_featured": 0,
         "sort_order": 3,
+    },
+    {
+        "slug": 'paris-houston',
+        "name": 'Paris Houston',
+        "tag": 'Hip-Hop/Rap',
+        "tag_color": "#2F7A1A",
+        "tag_bg": "rgba(79,145,48,0.16)",
+        "bio": "",  # TODO blurb from the week doc
+        "spotify_id": None,
+        "youtube_url": 'https://www.youtube.com/watch?v=Srey4XR6GJQ',
+        "instagram_url": "https://www.instagram.com/parishouston_/",
+        "card_photo": None,  # TODO photo
+        "title_font": _FONTS["sorean"],  # TODO font
+        "profile_href": "/artist-parishouston.html",
+        "invest_href": "/invest.html?artist=paris-houston",
+        "is_featured": 0,
+        "sort_order": 4,
     },
 ]
 
@@ -175,6 +176,7 @@ BG_VIDEOS = {
     "icxn": ["oNcLj9DoPzQ"],
     "drizzz": ["Q3c6uBkuckY"],                       # SMOKE
     "elm-jack": ["drk_GyOBRDo"],                     # walk u home
+    "paris-houston": ["Srey4XR6GJQ"],                # Miss Moore (so different)
 }
 
 # Each artist's Apple Music artist id (music.apple.com/us/artist/<name>/<id>),
@@ -186,6 +188,8 @@ APPLE_MUSIC_IDS = {
     "scotty-apex": 1094752333, "heartbleeder": 1862162501, "arze": 1811294417,
     "doov": 1356315240, "ian-bolen": 1502953579, "themba": 1645549963, "tomb": 1508561866,
     "gerald-wicks": 1238738941, "icxn": 1773203676, "elm-jack": 1790049425, "drizzz": 1809611049,
+    "elzzz": 1514815109, "xella-red": 1520409847, "paris-houston": 1740888864,
+    "reale": 1836227793, "victoria": 1560596514,  # these two not yet confirmed as the right artist
 }
 
 # Q Dollars market tickers (the short symbol on the market board and in
@@ -205,4 +209,5 @@ TICKERS = {
     "scotty-apex": "APEX", "heartbleeder": "HBLD", "arze": "ARZE",
     "doov": "DOOV", "ian-bolen": "BOLN", "themba": "THMB", "tomb": "TOMB",
     "gerald-wicks": "GRLD", "icxn": "ICXN", "elm-jack": "ELMJ", "drizzz": "DRZZ",
+    "elzzz": "ELZZ", "reale": "REAL", "xella-red": "XRED", "victoria": "VCTR", "paris-houston": "PRIS",
 }

@@ -45,8 +45,8 @@ ARTISTS = [
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-elzzz.html",
         "invest_href": "/invest.html?artist=elzzz",
-        "is_featured": 1,
-        "sort_order": 0,
+        "is_featured": 0,
+        "sort_order": 2,
     },
     {
         "slug": 'reale',
@@ -79,8 +79,8 @@ ARTISTS = [
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-xellared.html",
         "invest_href": "/invest.html?artist=xella-red",
-        "is_featured": 0,
-        "sort_order": 2,
+        "is_featured": 1,
+        "sort_order": 0,
     },
     {
         "slug": 'victoria',
@@ -91,7 +91,7 @@ ARTISTS = [
         "bio": "",  # TODO blurb from the week doc
         "spotify_id": '1TIGLYKA8kApefnVSPuhWS',
         "youtube_url": None,
-        "instagram_url": None,  # TODO Instagram
+        "instagram_url": "https://www.instagram.com/imvxctoria/",
         "card_photo": None,  # TODO photo
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-victoria.html",
@@ -137,6 +137,15 @@ MUSIC_REELS = {
     "drizzz": ["DgKGw98RMOW", "Dgar21NxsXr", "DgPTBrRRvcJ", "Dge0KFsxcWF"],
     "elm-jack": ["De-F1S_MHDY", "DgA3-kJMEBz", "Dgfnju2RJd0", "DgiLNaux1pK", "DfvGKcnsNEi"],
     "mynameisntjmack": ["Df-SVeEyrQV", "DfYEHLLBnKj", "Dgf1z83yg9x", "DgE6WUQBWow", "Dfh-Lw0Bpf4"],
+    # Week of Dec 15, from the owner's "Quigley Discovery" saved folder; each checked to
+    # play at /embed. Left out (only "Watch on Instagram"): Xella Red DgQm4MXPjeL,
+    # Reale Df1CPanOXFP, Elzzz DgWJkBeIzWI. Elzzz's last two are Travy's posts
+    # (DIDITAGAIN with Elzzz), so they have no saved video of their own.
+    "xella-red": ["DesDsOmPCEs", "DfuvJ_qPWHj", "DUJDgyhjiiJ"],
+    "victoria": ["Ddt1hMzAQWd", "DecT7pyADl_", "DfNezgigpUj", "Dfe_ijFA9DY", "DYXOB6-g1tk"],
+    "reale": ["DgYQp8htyF0", "DgyUHutTObM", "DgLzlNfAr_U", "DftDyfOOM22"],
+    "paris-houston": ["DZMe1vjBS0F", "DfRM5YDh71e", "DZvTG-RPAts", "DfgBey8BQiY", "DfgCZUuAi97"],
+    "elzzz": ["DfX1qz9x3r_", "DgD3Atzo93L", "DgRKgfFI0tk", "DZXw9JPt-BR", "DYz1jNlN2JG"],
 }
 
 # A reel to show first in the homepage feed, ahead of the most-viewed order.

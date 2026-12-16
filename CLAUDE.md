@@ -305,15 +305,27 @@ python -m backend.db --publish  # add seed.py's week, keep earlier weeks (archiv
 python -m backend.db --reseed   # wipe ALL weeks + stats, reseed current week only
 ```
 
-**Going live with a new week: the reels check is required.** After every push
-of a new week, run `.venv/bin/python -m backend.check_live` and fix
-everything it prints before calling the week live. It loads the live site
-like a visitor (no keys, no API calls) and checks, for each artist: 5 reels,
-each with a saved video and thumbnail that really open, no repeats, and the
-card + profile photos. New artists have no saved reel videos until the first
-live refresh after the push (within ~15 min while the server is up), and the
-site keeps API answers ~5 minutes, so re-run until it says "All reels and
-photos work." Also look at the homepage feed yourself.
+**No push until the week is complete (owner's rule, Dec 16, 2026).** Every
+`git push` runs `scripts/git-hooks/pre-push` (turned on with
+`git config core.hooksPath scripts/git-hooks`), which runs
+`.venv/bin/python -m backend.check_ready` and stops the push if anything is
+missing. Never bypass it (`--no-verify`) unless the owner says so for that
+push. It reads seed.py's `CURRENT_WEEK` against the LIVE database
+(read-only, no API calls) and needs, for every artist: blurb, tag, card +
+3 profile photos, profile page, Spotify / Apple Music ids, ticker, nothing
+marked TODO, Spotify numbers saved by the Mac job (`--live`, under 3 days
+old), and 5 picks in `MUSIC_REELS` that each have a saved video. Once the
+week is live it also needs Spotify listeners in each artist's newest
+snapshot and runs `backend.check_live` (reels and photos really load on
+the site).
+
+Getting a new week through it BEFORE publishing: a few days ahead, put the
+artists on the live watch list with their final slugs
+(`USE_LIVE_DB=1 python -m backend.watch add <slug> "<Name>" --instagram <url>`),
+so the server saves their Instagram reels (with videos) once a day; the Mac
+job already fetches Spotify numbers for seed.py's draft artists. Pick 5
+reels per artist from those saved videos. After the push, run
+`backend.check_live` again and look at the homepage feed yourself.
 
 ## Protecting the free API allowances (read before touching any fetch code)
 

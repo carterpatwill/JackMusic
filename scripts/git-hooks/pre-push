@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Blocks every push to GitHub (which deploys the live site) until this
+# week's artists are complete: Spotify numbers, 5 saved reels each, photos,
+# blurbs. See backend/check_ready.py. Turned on by:
+#   git config core.hooksPath scripts/git-hooks
+# Owner's rule: don't bypass it (git push --no-verify) unless the owner
+# says so for that push.
+set -o pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "Checking the week is complete before pushing (backend.check_ready)..."
+if .venv/bin/python -m backend.check_ready 2>&1 | grep -v -i "NotOpenSSLWarning\|warnings.warn"; then
+  exit 0
+fi
+echo
+echo "Push stopped: the week isn't complete. Fix the problems above, then push again."
+exit 1

@@ -295,7 +295,9 @@ def _refresh_watchlist(conn, yt_key, now):
         ig_user = instagram.username_from_url(w["instagram_url"])
         if ig_user and instagram.configured():
             try:
-                ig_followers = instagram.followers(ig_user)
+                # The full profile, not just the count: it saves their reels and
+                # videos too, so a week can pass backend.check_ready before launch.
+                ig_followers = instagram.profile(ig_user).get("followers")
             except Exception as e:  # noqa: BLE001
                 entry["errors"].append(f"instagram: {e}")
         if subs is not None or views is not None or ig_followers is not None:

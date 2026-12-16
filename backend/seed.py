@@ -138,15 +138,18 @@ MUSIC_REELS = {
     "elm-jack": ["De-F1S_MHDY", "DgA3-kJMEBz", "Dgfnju2RJd0", "DgiLNaux1pK", "DfvGKcnsNEi"],
     "mynameisntjmack": ["Df-SVeEyrQV", "DfYEHLLBnKj", "Dgf1z83yg9x", "DgE6WUQBWow", "Dfh-Lw0Bpf4"],
     # Week of Dec 15, from the owner's "Quigley Discovery" saved folder; each checked to
-    # play at /embed. Xella Red DgQm4MXPjeL and Reale Df1CPanOXFP only show "Watch on
-    # Instagram" there, so they're last: a pick with no saved video gives its spot to
-    # the artist's most-viewed reel that has one. Left out: Elzzz DgWJkBeIzWI. Elzzz's last two are Travy's posts
+    # play at /embed; Dec 16 the owner replaced the picks with no saved video.
+    # Left out (no video file from Instagram, likely licensed audio): Xella Red
+    # DgQm4MXPjeL + Dect6OsPAJg, Paris Houston DfgCZUuAi97 + DgdbL2nSET6, Elzzz
+    # DgWJkBeIzWI. Elzzz's DZXw9JPt-BR / DYz1jNlN2JG are Travy's posts. Reale's
+    # DfXqd37P3HN / Df3GFmZgc4j are older than his last 100 posts: the refresh pages
+    # back for them once these picks are live. Elzzz's last two are Travy's posts
     # (DIDITAGAIN with Elzzz), so they have no saved video of their own.
-    "xella-red": ["DesDsOmPCEs", "DfuvJ_qPWHj", "DUJDgyhjiiJ", "DgQm4MXPjeL"],
+    "xella-red": ["DesDsOmPCEs", "DfuvJ_qPWHj", "DUJDgyhjiiJ", "DYX0Y5ZPPuF", "DgYev0pvhnf"],
     "victoria": ["Ddt1hMzAQWd", "DecT7pyADl_", "DfNezgigpUj", "Dfe_ijFA9DY", "DYXOB6-g1tk"],
-    "reale": ["DgYQp8htyF0", "DgyUHutTObM", "DgLzlNfAr_U", "DftDyfOOM22", "Df1CPanOXFP"],
-    "paris-houston": ["DZMe1vjBS0F", "DfRM5YDh71e", "DZvTG-RPAts", "DfgBey8BQiY", "DfgCZUuAi97"],
-    "elzzz": ["DfX1qz9x3r_", "DgD3Atzo93L", "DgRKgfFI0tk", "DZXw9JPt-BR", "DYz1jNlN2JG"],
+    "reale": ["DgYQp8htyF0", "DgyUHutTObM", "DgLzlNfAr_U", "DftDyfOOM22", "DfXqd37P3HN", "Df3GFmZgc4j"],
+    "paris-houston": ["DZMe1vjBS0F", "DfRM5YDh71e", "DZvTG-RPAts", "DfgBey8BQiY", "DgTiAbQh-jV"],
+    "elzzz": ["DfX1qz9x3r_", "DgD3Atzo93L", "DgRKgfFI0tk", "Dg-nRwwIxPM"],
 }
 
 # A reel to show first in the homepage feed, ahead of the most-viewed order.

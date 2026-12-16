@@ -120,7 +120,7 @@
     .then(([d, Chart]) => {
       const artists = (d.artists || []).filter((a) => a.series && a.series.length);
       if (!artists.length) { root.hidden = true; return; }
-      note.textContent = `All ${artists.length} artists we've featured. Each one opened at $1.00Q on their drop day and has moved with their real YouTube views and Instagram followers since, boosted ${d.boost}x.`;
+      note.textContent = `All ${artists.length} artists we've featured. Each one opened at $1.00Q on their drop day and has moved with their real growth since (Spotify listeners and streams from the week of Dec 15 on, plus YouTube views and Instagram followers), boosted ${d.boost}x.`;
       drawList(artists);
       if (Chart) drawChart(Chart, artists);
       else canvas.parentElement.hidden = true;

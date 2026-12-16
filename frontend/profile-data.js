@@ -99,6 +99,10 @@
     snaps.forEach(function (x) { if (x.youtube_subs) latestSubs = x.youtube_subs; });
     var reelViews = posts.reduce(function (sum, p) { return sum + (p.views || 0); }, 0);
     var hasYTChannel = hasYT || !!(d.youtube && d.youtube.available);
+    var sp = d.spotify_stats || null;
+    var spTracks = ((sp && sp.top_tracks) || []).filter(function (t) { return t.streams != null; });
+    var spCities = ((sp && sp.top_cities) || []).filter(function (c) { return c.listeners != null; });
+    var spStreams = spTracks.reduce(function (sum, t) { return sum + t.streams; }, 0);
 
     // One section per platform, each with its own numbers, charts and source note.
     var platforms = [];
@@ -123,7 +127,21 @@
       ] : []).concat([{ id: "iggrowth", label: "Follower growth" }]),
       note: "Live from Instagram. Views, likes and comments are as of today for the artist's recent posts. \u201cFollower growth\u201d comes from Quigley Discovery's own weekly snapshots.",
     });
-    if (releases.length) platforms.push({
+    if (sp && sp.monthly_listeners != null) platforms.unshift({
+      // Spotify first: monthly listeners is the number people look at first.
+      id: "spotify", label: "Spotify", dot: "#1DB954",
+      stats: [[fmt(sp.monthly_listeners), "Monthly listeners"]]
+        .concat(sp.followers != null ? [[fmt(sp.followers), "Followers"]] : [])
+        .concat(spTracks.length ? [[short(spStreams), "Streams, top " + spTracks.length + " songs"]] : [])
+        .concat(releases.length ? [[fmt(releases.length), releases.length === 1 ? "Release" : "Releases"]] : []),
+      tabs: (spTracks.length ? [{ id: "sptop", label: "Top songs" }] : [])
+        .concat([{ id: "spgrowth", label: "Monthly listeners over time" }])
+        .concat(spCities.length ? [{ id: "spcities", label: "Where they listen" }] : [])
+        .concat(releases.length ? [{ id: "releases", label: "Releases over time" }] : []),
+      note: (d.spotify_saved_at ? "Spotify numbers updated " + new Date(d.spotify_saved_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ". " : "") +
+        "From Spotify's public artist page, saved once a day. Monthly listeners are the people who played them in the last 28 days. Streams are all-time plays of each song. \u201cMonthly listeners over time\u201d comes from Quigley Discovery's own daily snapshots.",
+    });
+    else if (releases.length) platforms.push({
       id: "spotify", label: "Spotify", dot: "#1DB954",
       stats: [[fmt(releases.length), releases.length === 1 ? "Release" : "Releases"],
               [month(toDate(releases[0].date)), "First release"],
@@ -503,6 +521,47 @@
         },
       });
     }
+    // Spotify: their top songs by all-time streams (Spotify's "Popular" list).
+    function hbar(items, label, color, hover, onPick) {
+      draw({
+        type: "bar",
+        data: { labels: items.map(function (x) { return x.label; }), datasets: [{ label: label,
+          data: items.map(function (x) { return x.value; }), backgroundColor: color, hoverBackgroundColor: hover,
+          borderRadius: 4, maxBarThickness: 30 }] },
+        options: {
+          indexAxis: "y", maintainAspectRatio: false,
+          onClick: onPick ? function (e, els) { if (els.length) onPick(els[0].index); } : undefined,
+          onHover: onPick ? function (e, els) { e.native.target.style.cursor = els.length ? "pointer" : "default"; } : undefined,
+          plugins: { legend: { display: false }, tooltip: Object.assign({}, tooltip, { callbacks: {
+            title: function (it) { return items[it[0].dataIndex].label; },
+            label: function (it) { return label + ": " + fmt(it.raw); },
+          } }) },
+          scales: { x: axis({ beginAtZero: true }), y: { grid: { display: false }, ticks: { color: C.ink, font: { weight: "600" },
+            callback: function (v, i) {
+              // Drop "(feat. ...)" on the axis (the tooltip keeps the full title),
+              // so versions like "... - MPH Remix" stay tellable apart.
+              var t = items[i].label.replace(/\s*[(\[](feat|ft|with)\.?\s[^)\]]*[)\]]/i, "");
+              return t.length > 30 ? t.slice(0, 29) + "\u2026" : t;
+            } } } },
+        },
+      });
+    }
+    function spTop() {
+      var top = spTracks.slice().sort(function (a, b) { return b.streams - a.streams; });
+      desc.textContent = "Their top " + top.length + " songs on Spotify by all-time streams. Click a bar to play it on Spotify.";
+      hbar(top.map(function (t) { return { label: t.name, value: t.streams }; }), "Streams", "#1DB954", "#159A45", function (i) {
+        if (top[i].track_id) window.open("https://open.spotify.com/track/" + top[i].track_id, "_blank", "noopener");
+      });
+    }
+    function spCitiesChart() {
+      desc.textContent = "The cities where the most people listened to them on Spotify in the last 28 days.";
+      hbar(spCities.map(function (c) { return { label: c.city, value: c.listeners }; }), "Listeners", C.sage, C.green);
+    }
+    function spGrowth() {
+      growth("spotify_listeners", "Spotify monthly listeners", "#1DB954", "rgba(29,185,84,0.12)",
+        "Tracking starts with the next stats refresh. A new point is added each day, and the line grows week by week.");
+    }
+
     function ytGrowth() {
       growth("youtube_views", "Total YouTube channel views", C.green, "rgba(47,93,58,0.12)",
         "Tracking starts with the next stats refresh. A new point is added each time, and the line grows week by week.");
@@ -512,7 +571,7 @@
         "Follower tracking starts with the next stats refresh. A new point is added each time, and the line grows week by week.");
     }
 
-    var views = { release: byRelease, releases: releaseTimeline, instagram: instagramPosts, ytgrowth: ytGrowth, iggrowth: igGrowth,
+    var views = { sptop: spTop, spcities: spCitiesChart, spgrowth: spGrowth, release: byRelease, releases: releaseTimeline, instagram: instagramPosts, ytgrowth: ytGrowth, iggrowth: igGrowth,
       igmonthly: igMonthly, igtop: igTop, igengage: igEngage };
     var statsEl = root.querySelector(".xd-stats");
     var tabsEl = root.querySelector(".xd-tabs");
@@ -556,7 +615,7 @@
       });
     });
     // Open on whichever platform has the most to show for this artist.
-    var weight = { youtube: videos.length, instagram: posts.length, spotify: 0 };
+    var weight = { youtube: videos.length, instagram: posts.length, spotify: sp && sp.monthly_listeners != null ? 1e9 : 0 };
     var start = 0;
     platforms.forEach(function (pf, i) { if (weight[pf.id] > weight[platforms[start].id]) start = i; });
     pfEls.forEach(function (x, i) { x.setAttribute("aria-selected", String(i === start)); });

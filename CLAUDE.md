@@ -174,6 +174,21 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (200/hour), emails the owner at 70%, stops that service at 90% until the
   window resets. Needs RESEND_API_KEY + NOTIFY_EMAIL on Render. Spotify
   429 blocks also email.
+- `backend/spotify_stats.py` — Spotify monthly listeners, followers, top
+  songs + streams, top cities from an unofficial outside service
+  (`SPOTIFY_STATS_URL`, temporary tunnel address; see DATA_SOURCES.md).
+  Saved per artist for a day in api_cache, fetched only in the scheduled
+  refresh, for weeks from `spotify_stats.FROM_WEEK` (2026-12-15). Snapshot
+  columns `spotify_listeners`, `spotify_streams`, `spotify_tracks` (JSON).
+  Shown first on the homepage screens and profile charts, and part of the
+  Q dollars average from `play.SPOTIFY_FROM` (earlier picks unchanged).
+  The scraper runs on the owner's Mac (~/spotify-stats-api), so the live
+  server never calls it: `backend/spotify_sync.py` (hourly via launchd,
+  `scripts/spotify-sync-install.sh [--live|--off]`) fetches when the saved
+  copy is ~a day old, starting/stopping the scraper, and writes only
+  api_cache rows (never syncs seed.py). The server's refresh copies saved
+  numbers under 3 days old into snapshots (`spotify_stats.for_snapshot`)
+  and emails once a day when they go stale. Live since the Dec 15 week.
 - `backend/lastfm.py` — Last.fm listeners + scrobbles per snapshot
   (`LASTFM_API_KEY`). Matched by name; seed.py `lastfm_name` overrides.
 - `backend/spotify.py` — the Spotify data this tier DOES return: artist image +

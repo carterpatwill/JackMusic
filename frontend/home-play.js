@@ -46,7 +46,7 @@
     el.innerHTML = `
       <div class="mkt-head">
         <p class="play-label"><span>Artist Market</span><span class="mkt-state ${open ? "open" : ""}">${open ? "Open" : "Locked"}</span></p>
-        <p class="mkt-note">Every artist opened at $1.00Q on Tuesday and moves with their real YouTube views and Instagram followers, boosted ${market.boost}x.${market.updated_at ? ` Updated ${ago(market.updated_at)}.` : ""}${market.backers >= 5 ? ` ${market.backers} players this week.` : ""}</p>
+        <p class="mkt-note">Every artist opened at $1.00Q on Tuesday and moves with their real Spotify monthly listeners and streams, YouTube views and Instagram followers, boosted ${market.boost}x.${market.updated_at ? ` Updated ${ago(market.updated_at)}.` : ""}${market.backers >= 5 ? ` ${market.backers} players this week.` : ""}</p>
       </div>
       <div class="mkt">
         ${row(market.index, true)}

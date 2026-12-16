@@ -233,6 +233,11 @@ a:hover { opacity: 0.8; }
 .signup-box input { width: 100%; background: var(--bg); border: 1px solid rgba(20,20,20,0.2); border-radius: 8px; padding: 12px 14px; color: var(--ink); font-size: 17px; font-family: inherit; }
 .signup-box button { background: var(--accent); color: #FFFFFF; font-weight: 700; font-size: 17px; padding: 12px 20px; border-radius: 999px; border: none; cursor: pointer; }
 .signup-msg { font-size: 14px; margin: 0; min-height: 1.2em; }
+/* "Let's talk music." sits under the signup copy, in the same box. */
+.signup-talk { margin: 0; }
+.signup-talk .sub-heading { margin: 0 0 10px 0; }
+.signup-talk p { margin: 0 0 12px 0; font-size: 17px; line-height: 1.55; max-width: 520px; }
+.signup-talk .textlink { font-size: 17px; overflow-wrap: anywhere; }
 
 /* Footer */
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 15px; color: #6B6B6B; padding-top: 32px; padding-bottom: 40px; }
@@ -341,6 +346,7 @@ a:hover { opacity: 0.8; }
 .card-stats:hover { opacity: 1; }
 .card-stat { display: flex; flex-direction: column; gap: 2px; }
 .card-stat b { font-family: 'Archivo Black', sans-serif; font-size: 20px; line-height: 1.1; font-weight: 400; color: var(--ink); }
+.card-stat.sp b { color: #1DB954; }
 .card-stat small { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .see-data { flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .card-stats:hover .see-data { text-decoration-color: var(--green-deep); }

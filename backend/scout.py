@@ -67,7 +67,7 @@ def _growth(snaps, field, now):
 
 def artist_scout(a, now=None):
     now = now or datetime.now(timezone.utc)
-    out = {"ig_growth": None, "yt_growth": None,
+    out = {"ig_growth": None, "yt_growth": None, "sp_growth": None, "sp_listeners": None,
            "breakout": None, "best_reel": None}
 
     # Plus any history from before they were featured (the watch list).
@@ -75,6 +75,9 @@ def artist_scout(a, now=None):
                    key=lambda s: _when(s["captured_at"]) or now)
     out["ig_growth"] = _growth(snaps, "instagram_followers", now)
     out["yt_growth"] = _growth(snaps, "youtube_views", now)
+    out["sp_growth"] = _growth(snaps, "spotify_listeners", now)
+    sp = [s["spotify_listeners"] for s in snaps if s.get("spotify_listeners") is not None]
+    out["sp_listeners"] = sp[-1] if sp else None
 
     user = instagram.username_from_url(a.get("instagram_url"))
     saved = db.cache_get(f"instagram:profile:{user}") if user else None

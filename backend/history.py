@@ -18,7 +18,7 @@ import time
 
 import requests
 
-from . import db, instagram, refresh, spotify, usage
+from . import db, instagram, refresh, spotify, spotify_stats, usage
 
 YT = "https://www.googleapis.com/youtube/v3"
 TIMEOUT = 15
@@ -161,6 +161,11 @@ def artist_history(slug):
                                     media_count=p["media_count"], posts=p["posts"])
         except Exception as e:  # noqa: BLE001 - e.g. a personal (non-business) account
             out["instagram"]["error"] = str(e)[:200]
+
+    # Monthly listeners, top songs + streams, top cities: the saved copy only
+    # (the scheduled refresh fills it; spotify_stats.py).
+    out["spotify_stats"] = spotify_stats.saved(artist["spotify_id"])
+    out["spotify_saved_at"] = spotify_stats.saved_at(artist["spotify_id"])
 
     if artist["spotify_id"]:
         try:

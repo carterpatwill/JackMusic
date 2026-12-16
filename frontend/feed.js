@@ -48,6 +48,8 @@
 .fd-stat b { font-family: 'Archivo Black', sans-serif; font-size: 22px; line-height: 1.05; color: #FFFFFF; }
 .fd-stat.up b { color: #7BE36F; }
 .fd-stat.down b { color: #FF8A80; }
+.fd-stat.sp { grid-column: 1 / -1; }
+.fd-stat.sp b { font-size: 34px; color: #1ED760; }
 .fd-stat small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.75); }
 .fd-best { align-self: flex-start; font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: underline; text-underline-offset: 4px; }
 .fd-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }

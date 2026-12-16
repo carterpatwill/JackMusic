@@ -29,7 +29,7 @@ _FONTS = {
     "sorean": "'Sorean', 'Archivo Black', sans-serif",
 }
 
-# DRAFT (week of Dec 15): blurbs, photos, fonts, featured pick and reels still to come.
+# DRAFT (week of Dec 15): blurbs, photos, fonts, reels still to come.
 ARTISTS = [
     {
         "slug": 'elzzz',
@@ -37,16 +37,16 @@ ARTISTS = [
         "tag": 'Alternative Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "",  # TODO blurb from the week doc
-        "spotify_id": None,
+        "bio": "Nigerian Irish rapper Elzzz is taking the Irish drill scene by storm. He works often with Dublin rapper Travy. Their joint album Doghouse went to No. 1 in Ireland in 2024, and the two teamed up with Fred again.. on the 2026 single DID IT AGAIN. He's killing it on Instagram right now with his visuals for Can't Bite This and the single before it, shot in black and white with traditional Irish scenes in the background.",
+        "spotify_id": '0fGy9jPiPxcaoXHpQnjPy7',
         "youtube_url": 'https://www.youtube.com/watch?v=mQLSzKbbuXg',
         "instagram_url": "https://www.instagram.com/elzzzino/",
-        "card_photo": None,  # TODO photo
+        "card_photo": "profile-photos/elzzz-1.jpg",
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-elzzz.html",
         "invest_href": "/invest.html?artist=elzzz",
-        "is_featured": 0,
-        "sort_order": 2,
+        "is_featured": 1,
+        "sort_order": 0,
     },
     {
         "slug": 'reale',
@@ -54,11 +54,11 @@ ARTISTS = [
         "tag": 'Hyperpop / Electronic Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "",  # TODO blurb from the week doc
-        "spotify_id": None,
+        "bio": "Hyperpop duo Reale is taking over the underground. They've been leaning into iPhone 5 style content that gives their posts a retro 2010s feel to match their music. They've been killing it at live shows and getting great content from them, and they're building a cult-like fanbase online. If you know, you know.",
+        "spotify_id": '1C2ZMwBLrg1Y7bTNaMluXH',
         "youtube_url": None,
         "instagram_url": "https://www.instagram.com/rea___le/",
-        "card_photo": None,  # TODO photo
+        "card_photo": "profile-photos/reale-1.jpg",
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-reale.html",
         "invest_href": "/invest.html?artist=reale",
@@ -68,19 +68,19 @@ ARTISTS = [
     {
         "slug": 'xella-red',
         "name": 'Xella Red',
-        "tag": 'Hip-Hop/Rap',
+        "tag": 'Experimental Hip-Hop/Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "",  # TODO blurb from the week doc
+        "bio": "Xella Red's music video for \"I Don't Feel Safe\" is what caught my attention. She's very experimental with her music, mixing rage with some hyperpop, and the SoundCloud influence is definitely there, but her flow stays super laid back. She could captivate a lot of different audiences. I could see her career taking off very quickly. She's obviously very talented, and her style, her music and her whole aesthetic fit what's popular right now. I see her getting a lot bigger very soon.",
         "spotify_id": '1L0cXYzWFWoPTyKLHRtORm',
         "youtube_url": 'https://www.youtube.com/channel/UCojsxBfjySkTn719X5c6ZKQ',
         "instagram_url": "https://www.instagram.com/xellared/",
-        "card_photo": None,  # TODO photo
+        "card_photo": "profile-photos/xella-red-1.jpg",
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-xellared.html",
         "invest_href": "/invest.html?artist=xella-red",
-        "is_featured": 1,
-        "sort_order": 0,
+        "is_featured": 0,
+        "sort_order": 2,
     },
     {
         "slug": 'victoria',
@@ -88,11 +88,11 @@ ARTISTS = [
         "tag": 'R&B / Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "",  # TODO blurb from the week doc
+        "bio": "V!ctoria is an R&B and rap artist with an incredible voice. Her two most streamed songs, Let me go and Petrichor, came out in 2021. She has been consistent about releasing music ever since, and it's paying off now. Her new single \"Late to the Party\" is a banger. Go listen now so you can say you heard it first.",
         "spotify_id": '1TIGLYKA8kApefnVSPuhWS',
-        "youtube_url": None,
+        "youtube_url": 'https://www.youtube.com/watch?v=H4M38RAFsLs',
         "instagram_url": "https://www.instagram.com/imvxctoria/",
-        "card_photo": None,  # TODO photo
+        "card_photo": "profile-photos/victoria-1.jpg",
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-victoria.html",
         "invest_href": "/invest.html?artist=victoria",
@@ -105,11 +105,11 @@ ARTISTS = [
         "tag": 'Hip-Hop/Rap',
         "tag_color": "#2F7A1A",
         "tag_bg": "rgba(79,145,48,0.16)",
-        "bio": "",  # TODO blurb from the week doc
-        "spotify_id": None,
+        "bio": "Paris Houston's third single, Miss Moore (so different) with Abby Moskow, caught on fast on Instagram. His streaming numbers are still small, but that won't last long if he keeps releasing music consistently. Miss Moore is a banger, and he could easily work with artists across rap and R&B. He also puts a signature art piece in all of his Instagram posts, so you know it's him the moment you see it.",
+        "spotify_id": '6wnVnc6eIsto4v4VxifMov',
         "youtube_url": 'https://www.youtube.com/watch?v=Srey4XR6GJQ',
         "instagram_url": "https://www.instagram.com/parishouston_/",
-        "card_photo": None,  # TODO photo
+        "card_photo": "profile-photos/paris-houston-1.jpg",
         "title_font": _FONTS["sorean"],  # TODO font
         "profile_href": "/artist-parishouston.html",
         "invest_href": "/invest.html?artist=paris-houston",
@@ -152,7 +152,7 @@ MUSIC_REELS = {
 # Only reels that play on other sites: check instagram.com/reel/<code>/embed
 # first (Lost Coop's 'in the hills' reel, Dde2e1iuqP_, only shows "Watch on
 # Instagram", so it's left out).
-FIRST_REELS = {"gerald-wicks": "DggZwKZxeC1", "mynameisntjmack": "Df-SVeEyrQV", "elm-jack": "De-F1S_MHDY", "drizzz": "DgKGw98RMOW"}
+FIRST_REELS = {"elzzz": "DgRKgfFI0tk", "gerald-wicks": "DggZwKZxeC1", "mynameisntjmack": "Df-SVeEyrQV", "elm-jack": "De-F1S_MHDY", "drizzz": "DgKGw98RMOW"}
 
 # Songs on each artist's record player (profile pages), on top of what the site
 # picks on its own (their most-viewed songs on YouTube, then newest): "add"
@@ -169,6 +169,9 @@ SONG_PICKS = {
     "icxn": {"add": ["Tenki", "Mummy's Prayer", "Pic more"]},
     "drizzz": {"add": ["SMOKE", "Who's Dat!"]},
     "elm-jack": {"add": ["walk u home", "2010 SOUR DIESEL"]},
+    "elzzz": {"add": ["Can't Bite This"]},
+    "reale": {"add": ["mona"]},
+    "victoria": {"add": ["late to the party"]},
 }
 
 # YouTube music videos behind the profile top and other pages' sections
@@ -186,6 +189,9 @@ BG_VIDEOS = {
     "drizzz": ["Q3c6uBkuckY"],                       # SMOKE
     "elm-jack": ["drk_GyOBRDo"],                     # walk u home
     "paris-houston": ["Srey4XR6GJQ"],                # Miss Moore (so different)
+    "elzzz": ["BigGXoq5Hh4", "fws2vEyH0Qs"],         # DID IT AGAIN (Travy, ft. Fred again..), Can't Bite This visualiser
+    "xella-red": ["zN-4M4cKUmY"],                    # I Don't Feel Safe
+    "victoria": ["H4M38RAFsLs"],                     # late to the party
 }
 
 # Each artist's Apple Music artist id (music.apple.com/us/artist/<name>/<id>),
@@ -198,7 +204,8 @@ APPLE_MUSIC_IDS = {
     "doov": 1356315240, "ian-bolen": 1502953579, "themba": 1645549963, "tomb": 1508561866,
     "gerald-wicks": 1238738941, "icxn": 1773203676, "elm-jack": 1790049425, "drizzz": 1809611049,
     "elzzz": 1514815109, "xella-red": 1520409847, "paris-houston": 1740888864,
-    "reale": 1836227793, "victoria": 1560596514,  # these two not yet confirmed as the right artist
+    "reale": 1836227793,  # not yet confirmed as the right artist
+    "victoria": 1560596514,  # confirmed: same songs as her Spotify
 }
 
 # Q Dollars market tickers (the short symbol on the market board and in

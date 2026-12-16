@@ -155,14 +155,29 @@ def _center(draw, y, text, font, fill, width, spacing=0):
         draw.text(((width - draw.textlength(text, font=font)) / 2, y), text, font=font, fill=fill)
 
 
-def banner(label, issue, out_path, w=1200, h=760):
-    """Header: the site's black-and-white crowd photo, kept bright, with a
-    dark fade at the bottom for the title, like the site's hero."""
-    src = Image.open(os.path.join(ASSETS, HERO)).convert("RGB")
+def _cover(src, w, h, fx=0.5, fy=0.5):
+    """Scale an image to fill w x h, cropping around fx/fy."""
     scale = max(w / src.width, h / src.height)
     src = src.resize((round(src.width * scale), round(src.height * scale)), Image.LANCZOS)
-    left, top = (src.width - w) // 2, (src.height - h) // 2
-    img = src.crop((left, top, left + w, top + h))
+    left, top = round((src.width - w) * fx), round((src.height - h) * fy)
+    return src.crop((left, top, left + w, top + h))
+
+
+def banner(label, issue, out_path, w=1200, h=760, photos=None, focus=None, gap=6):
+    """Header: the week's artists' main photos side by side (photos = paths
+    under assets/, featured first), or the site's crowd photo if none, with a
+    dark fade at the bottom for the title."""
+    if photos:
+        focus = focus or {}
+        n = len(photos)
+        pw = (w - gap * (n - 1)) / n
+        img = Image.new("RGB", (w, h), (8, 8, 8))
+        for i, src in enumerate(photos):
+            x0, x1 = round(i * (pw + gap)), round(i * (pw + gap) + pw)
+            panel = Image.open(os.path.join(ASSETS, src)).convert("RGB")
+            img.paste(_cover(panel, x1 - x0, h, *focus.get(src, (0.5, 0.5))), (x0, 0))
+    else:
+        img = _cover(Image.open(os.path.join(ASSETS, HERO)).convert("RGB"), w, h)
     img = ImageEnhance.Contrast(img).enhance(1.15)
     img = ImageEnhance.Brightness(img).enhance(0.85)
     # Dark fade over the lower half only, so the stage and lights stay visible.

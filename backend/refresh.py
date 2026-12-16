@@ -11,13 +11,14 @@ Keys come from the environment (.env):
 """
 
 import base64
+import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
 
 import requests
 
-from . import db, instagram, lastfm, usage
+from . import db, instagram, lastfm, spotify_stats, usage
 
 SPOTIFY_TOKEN_URL = "https://accounts.spotify.com/api/token"
 SPOTIFY_ARTIST_URL = "https://api.spotify.com/v1/artists/{id}"
@@ -165,9 +166,23 @@ def refresh_week(week_of=None):
     for ar in rows:
         entry = {"slug": ar["slug"], "name": ar["name"], "errors": []}
 
-        # Spotify: this app's access tier returns no follower/popularity numbers
-        # (see DATA_SOURCES.md), so we don't spend rate-limited calls on it.
+        # Spotify: the official API gives no numbers on this tier (see
+        # DATA_SOURCES.md). Monthly listeners, followers and top-song streams
+        # come from spotify_stats.py (Spotify's public page, saved a day),
+        # for artists from spotify_stats.FROM_WEEK on.
         followers = popularity = None
+        sp_listeners = sp_streams = sp_tracks = None
+        if ar["spotify_id"] and ar["week_of"] >= spotify_stats.FROM_WEEK:
+            try:
+                sp = spotify_stats.for_snapshot(ar["spotify_id"])
+                if sp:
+                    sp_listeners, followers = sp["monthly_listeners"], sp["followers"]
+                    sp_streams = spotify_stats.streams_total(sp)
+                    tracks = {t["track_id"]: t["streams"] for t in sp["top_tracks"]
+                              if t.get("track_id") and t.get("streams") is not None}
+                    sp_tracks = json.dumps(tracks) if tracks else None
+            except Exception as e:  # noqa: BLE001
+                entry["errors"].append(f"spotify: {e}")
 
         # --- YouTube (resolve channel id once, then cache it) ---
         subs = views = None
@@ -217,12 +232,15 @@ def refresh_week(week_of=None):
             """INSERT INTO snapshots
                  (artist_id, captured_at, spotify_followers, spotify_popularity,
                   youtube_subs, youtube_views, instagram_followers, instagram_views,
-                  lastfm_listeners, lastfm_playcount)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                  lastfm_listeners, lastfm_playcount,
+                  spotify_listeners, spotify_streams, spotify_tracks)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (ar["id"], now, followers, popularity, subs, views, ig_followers, ig_views,
-             lf_listeners, lf_plays),
+             lf_listeners, lf_plays, sp_listeners, sp_streams, sp_tracks),
         )
         entry.update(
+            spotify_listeners=sp_listeners,
+            spotify_streams=sp_streams,
             spotify_followers=followers,
             spotify_popularity=popularity,
             youtube_subs=subs,
@@ -234,6 +252,9 @@ def refresh_week(week_of=None):
         )
         results.append(entry)
 
+    if usage.on_host():  # email if the Mac's daily Spotify job has stopped
+        spotify_stats.check_stale([ar["spotify_id"] for ar in rows
+                                   if ar["week_of"] == week_of and ar["week_of"] >= spotify_stats.FROM_WEEK])
     watched = _refresh_watchlist(conn, yt_key, now)
     conn.commit()
     conn.close()
@@ -298,8 +319,8 @@ if __name__ == "__main__":
     print(f"Snapshot taken at {out['captured_at']} for week {out['week_of']}:")
     for a in out["artists"]:
         line = (
-            f"  {a['name']:<12} followers={a['spotify_followers']} "
-            f"pop={a['spotify_popularity']} subs={a['youtube_subs']} "
+            f"  {a['name']:<12} sp_listeners={a['spotify_listeners']} "
+            f"sp_followers={a['spotify_followers']} subs={a['youtube_subs']} "
             f"lastfm={a['lastfm_playcount']}"
         )
         if a["errors"]:

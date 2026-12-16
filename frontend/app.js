@@ -153,6 +153,7 @@ function profileButton(a) {
 function statsRow(a) {
   const s = a.stats || {};
   const items = [];
+  if (s.spotify_listeners != null) items.push([fmt(s.spotify_listeners), "Spotify monthly listeners", "sp"]);
   if (s.youtube_views != null) items.push([fmt(s.youtube_views), "YouTube views"]);
   if (s.instagram_followers != null) items.push([fmt(s.instagram_followers), "IG followers"]);
   const pct = s.views_trend_pct;
@@ -223,6 +224,9 @@ function scoutBlock(sc) {
     if (!g) return;
     cells.push([pctText(g.pct), `${what} · ${g.days} day${g.days === 1 ? "" : "s"}`, g.pct > 0 ? "up" : g.pct < 0 ? "down" : ""]);
   };
+  // Spotify first: monthly listeners is the number people check first.
+  if (sc.sp_listeners != null) cells.push([fmt(sc.sp_listeners), "Spotify monthly listeners", "sp"]);
+  growth(sc.sp_growth, "Spotify listeners");
   growth(sc.ig_growth, "IG followers");
   growth(sc.yt_growth, "YouTube views");
   const b = sc.best_reel;

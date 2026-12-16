@@ -93,6 +93,8 @@
   // "YouTube views +2.2%, Instagram followers +1.0%. Average +1.6%, boosted 20x = +32%."
   function growthLine(a, state) {
     const parts = [];
+    if (a.listeners_pct != null) parts.push(`Spotify monthly listeners ${pct(a.listeners_pct)}`);
+    if (a.streams_pct != null) parts.push(`Spotify streams ${pct(a.streams_pct)}`);
     if (a.youtube_pct != null) parts.push(`YouTube views ${pct(a.youtube_pct)}`);
     if (a.instagram_pct != null) parts.push(`Instagram followers ${pct(a.instagram_pct)}`);
     const avg = parts.length > 1 ? `Average ${pct(a.growth_pct)}, boosted` : "Boosted";
@@ -171,7 +173,7 @@
       const a = state.artists.find((x) => x.slug === slug);
       if (!a) { el.remove(); return; }
       const here = encodeURIComponent(location.pathname + location.search);
-      const rules = `$${state.budget}Q a week to spread across this week's five artists, up to $${state.max_per_artist}Q each. Each level below matches a real way to back them, from $1Q (add their music) to $5Q (get a ticket). Confirm your picks and they start growing right away; the market never closes, with new numbers about every 4 hours. Unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
+      const rules = `$${state.budget}Q a week to spread across this week's five artists, up to $${state.max_per_artist}Q each. Each level below matches a real way to back them, from $1Q (add their music) to $5Q (get a ticket). Confirm your picks and they start growing right away; the market never closes, with new numbers about every 4 hours. Unconfirmed picks lock at the end of ${lockDay(state)}. Each pick grows or shrinks with the artist's Spotify monthly listeners and streams, YouTube views and Instagram followers, averaged and boosted ${state.boost}x.`;
       let body;
       if (!state.user) {
         body = `

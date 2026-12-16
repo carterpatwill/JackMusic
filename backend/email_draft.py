@@ -41,10 +41,10 @@ HEAVY = "'Arial Black', Arial, Helvetica, sans-serif"
 # The intro under the header. Write your own each week, one string per
 # paragraph. The last one is shown big, as the pull quote.
 # Leave SUBJECT empty to build it from the Top Pick's name.
-SUBJECT = "Week 002: This week's 5: Kid Apollo + 4 more"
+SUBJECT = "Quigley Discovery, December 15"
 INTRO = [
     "Welcome back to Quigley Discovery. Here are this week's five artists "
-    "for the week of November 30, 2026.",
+    "for the week of December 15, 2026.",
     "The goal of Quigley Discovery is to showcase artists who raise the bar "
     "and are on track to break through to the next level. Each week, I figure "
     "out what I'm willing to invest in each artist. A playlist add? A follow? "
@@ -57,7 +57,7 @@ REPLY_PROMPT = "Hit reply and let me know."
 IDEAS_TITLE = "I want to hear your ideas."
 IDEAS_TEXT = ("Respond to this email with your feedback, your favorite artist, "
               "or ideas to improve Quigley Discovery.")
-# Top of the email: readers who move it to Primary keep getting it there.
+# Bottom of the email: readers who move it to Primary keep getting it there.
 PRIMARY_NOTE = ("Landed in Promotions? Drag this email to your Primary tab "
                 "so you don't miss next week's five.")
 
@@ -187,12 +187,23 @@ class Email:
   </table>
 </td></tr>"""
 
-    def intro(self):
-        *paras, quote = INTRO
-        body = "".join(f'<p style="font-family:{FONT};font-size:17px;line-height:1.6;color:{INK};margin:0 0 14px 0;">{esc(p)}</p>'
-                       for p in paras)
+    @staticmethod
+    def paras(ps):
+        return "".join(f'<p style="font-family:{FONT};font-size:17px;line-height:1.6;color:{INK};margin:0 0 14px 0;">{esc(p)}</p>'
+                       for p in ps)
+
+    def welcome(self):
+        """The first intro paragraph, with the IN THIS DROP list right under it."""
         return f"""
-<tr><td style="padding:28px 6px 26px 6px;">
+<tr><td style="padding:28px 6px 6px 6px;">
+  {self.paras(INTRO[:1])}
+</td></tr>"""
+
+    def intro(self):
+        *paras, quote = INTRO[1:]
+        body = self.paras(paras)
+        return f"""
+<tr><td style="padding:2px 6px 26px 6px;">
   {body}
   <p style="font-family:{HEAVY};font-size:26px;line-height:1.25;color:{ACCENT};margin:20px 0 0 0;
             padding:2px 0 2px 16px;border-left:6px solid {INK};">{esc(quote)}</p>
@@ -221,7 +232,6 @@ class Email:
 
     <tr><td style="padding:0 4px 10px 4px;font-family:{FONT};font-size:12px;line-height:1.5;color:{MUTED};">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td style="vertical-align:top;font-family:{FONT};font-size:12px;line-height:1.5;color:{MUTED};padding-right:12px;">{esc(PRIMARY_NOTE)}</td>
         <td align="right" style="vertical-align:top;white-space:nowrap;font-family:{FONT};font-size:12px;line-height:1.5;">
           <a href="{esc(self.url(f"/email/{self.week_of}/"))}" style="color:{MUTED};">View in browser</a></td>
       </tr></table>
@@ -231,8 +241,9 @@ class Email:
       style="display:block;width:100%;max-width:{bw}px;height:auto;border:0;border-radius:18px;
       background:{DEEP};font-family:{HEAVY};font-size:28px;color:{CARD};"></a></td></tr>
 
-    {self.intro()}
+    {self.welcome()}
     {self.tracklist(ordered)}
+    {self.intro()}
     {cards}
 
     <tr><td style="padding:6px 0 0 0;">
@@ -260,6 +271,7 @@ class Email:
     </td></tr>
 
     <tr><td align="center" style="padding:22px 10px 0 10px;">
+      <p style="font-family:{FONT};font-size:13px;line-height:1.6;color:{INK};margin:0 0 14px 0;">{esc(PRIMARY_NOTE)}</p>
       <p style="font-family:{FONT};font-size:12px;line-height:1.6;color:{MUTED};margin:0;">
         Quigley Discovery · Los Angeles<br>
         You're getting this because you signed up at
@@ -297,7 +309,14 @@ def build(week_of=None):
 
     art_dir = os.path.join(ROOT, "frontend", "email", week_of)
     os.makedirs(art_dir, exist_ok=True)
-    banner_size = email_art.banner(label, issue, os.path.join(art_dir, "header.jpg"))
+    # Header: each artist's main photo (profile-photos/<slug>-1.jpg), featured first.
+    heads = [f"profile-photos/{a['slug']}-1.jpg"
+             for a in sorted(artists, key=lambda a: not a["is_featured"])
+             if os.path.exists(os.path.join(ROOT, "assets", "profile-photos", a["slug"] + "-1.jpg"))]
+    banner_size = email_art.banner(
+        label, issue, os.path.join(art_dir, "header.jpg"),
+        photos=heads if len(heads) == len(artists) else None,
+        focus={f"profile-photos/{k}.jpg": v for k, v in PHOTO_FOCUS.items()})
     for a in artists:
         a["ig_followers"] = ig.get(a["slug"])
         a["tiktok_url"] = next((x.get("tiktok_url") for x in seed.ARTISTS if x["slug"] == a["slug"]), None)

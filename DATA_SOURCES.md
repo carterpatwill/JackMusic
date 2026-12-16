@@ -61,6 +61,26 @@ Listen button and discography only.
 
 ---
 
+## Spotify stats service: monthly listeners ⚠️ UNOFFICIAL, LOCAL DRAFT ONLY
+
+`backend/spotify_stats.py`, env `SPOTIFY_STATS_URL` (no key). A small
+outside service that reads Spotify's PUBLIC artist page in a fresh,
+signed-out browser (no Spotify account involved; we send it only public
+artist ids). Tried Dec 14 2026.
+
+- ✅ Monthly listeners (exact), followers, top 10 songs with all-time stream
+  counts, top 5 listener cities, bio. `/search?name=` finds artist ids.
+- ⚠️ Unofficial scraping: can break when Spotify changes its page, and it
+  runs on the owner's computer behind a temporary trycloudflare.com address
+  that changes on every restart (update the env var) and is down when that
+  computer is off. A failed call keeps the last saved copy and pauses an hour.
+- ⚠️ "Streams" = the top songs only (not the whole catalog), and Spotify's
+  "Popular" list changes, so stream growth compares the same songs.
+- Fetched once a day per artist inside the scheduled refresh, for artists
+  from the week of Dec 15 2026 on; counts toward Q dollars from that week.
+
+---
+
 ## Last.fm — listening sample ⏸ WIRED IN, OFF (no `LASTFM_API_KEY`)
 
 Since Dec 2026 Last.fm API keys need a Pro account ($4.99/mo), so this is

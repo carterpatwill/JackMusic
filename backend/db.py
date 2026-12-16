@@ -252,9 +252,13 @@ def _migrate(conn):
     if "instagram_views" not in _columns(conn, "snapshots"):
         conn.execute("ALTER TABLE snapshots ADD COLUMN instagram_views INTEGER")
     snap_cols = _columns(conn, "snapshots")
-    for col in ("lastfm_listeners", "lastfm_playcount"):
+    for col in ("lastfm_listeners", "lastfm_playcount", "spotify_listeners", "spotify_streams"):
         if col not in snap_cols:
             conn.execute(f"ALTER TABLE snapshots ADD COLUMN {col} INTEGER")
+    if "spotify_tracks" not in snap_cols:
+        # {track_id: all-time streams} for the artist's top songs (JSON), so
+        # stream growth compares the same songs (backend/spotify_stats.py).
+        conn.execute("ALTER TABLE snapshots ADD COLUMN spotify_tracks TEXT")
     if "lastfm_name" not in _columns(conn, "artists"):
         # Name to look up on Last.fm when it differs from the display name
         # (seed.py "lastfm_name"); NULL = use the artist's name.
@@ -383,6 +387,35 @@ def _latest_and_week_ago(conn, artist_id):
     return latest, previous
 
 
+def _spotify_numbers(conn, artist_id):
+    """Latest Spotify monthly listeners / followers / top-song streams and
+    their change vs. a snapshot ~a week older (its own comparison, since
+    Spotify numbers start later than YouTube's)."""
+    latest = conn.execute(
+        "SELECT * FROM snapshots WHERE artist_id = ? AND spotify_listeners IS NOT NULL "
+        "ORDER BY captured_at DESC LIMIT 1",
+        (artist_id,),
+    ).fetchone()
+    out = {"spotify_listeners": None, "spotify_streams": None,
+           "spotify_listeners_trend_pct": None, "spotify_streams_trend_pct": None}
+    if not latest:
+        return out
+    out.update(spotify_listeners=latest["spotify_listeners"],
+               spotify_streams=latest["spotify_streams"])
+    if latest["spotify_followers"] is not None:
+        out["spotify_followers"] = latest["spotify_followers"]
+    cutoff = (datetime.fromisoformat(latest["captured_at"]) - TREND_MIN_GAP).isoformat()
+    prev = conn.execute(
+        "SELECT * FROM snapshots WHERE artist_id = ? AND spotify_listeners IS NOT NULL "
+        "AND captured_at <= ? ORDER BY captured_at DESC LIMIT 1",
+        (artist_id, cutoff),
+    ).fetchone()
+    if prev:
+        out["spotify_listeners_trend_pct"] = _pct_change(latest["spotify_listeners"], prev["spotify_listeners"])
+        out["spotify_streams_trend_pct"] = _pct_change(latest["spotify_streams"], prev["spotify_streams"])
+    return out
+
+
 def _first_snapshot_at(conn, artist_id):
     row = conn.execute(
         "SELECT MIN(captured_at) AS first FROM snapshots WHERE artist_id = ?",
@@ -441,6 +474,7 @@ def get_artists_for_week(week_of=None):
                 current["instagram_followers"] if current else None,
                 previous["instagram_followers"] if previous else None,
             ),
+            **_spotify_numbers(conn, ar["id"]),
             "has_youtube_data": bool(current and current["youtube_views"] is not None),
             "has_data": current is not None,
             "has_trend": previous is not None,
@@ -532,7 +566,8 @@ def get_week_trends(week_of=None):
     for a in artists:
         rows = conn.execute(
             "SELECT captured_at, youtube_views, youtube_subs, instagram_views, "
-            "instagram_followers FROM snapshots WHERE artist_id = ? ORDER BY captured_at ASC",
+            "instagram_followers, spotify_listeners, spotify_streams FROM snapshots "
+            "WHERE artist_id = ? ORDER BY captured_at ASC",
             (a["id"],),
         ).fetchall()
         points = [dict(r) for r in rows]
@@ -604,7 +639,8 @@ def get_snapshots(artist_id):
     """Every stored snapshot for an artist, oldest first (for the growth line)."""
     conn = connect()
     rows = conn.execute(
-        "SELECT captured_at, youtube_views, youtube_subs, instagram_followers FROM snapshots "
+        "SELECT captured_at, youtube_views, youtube_subs, instagram_followers, "
+        "spotify_listeners, spotify_streams, spotify_followers FROM snapshots "
         "WHERE artist_id = ? ORDER BY captured_at ASC",
         (artist_id,),
     ).fetchall()
@@ -794,23 +830,34 @@ def all_investments(user_id=None):
 
 
 def view_snapshots(artist_ids):
-    """{artist_id: [(captured_at, youtube_views, instagram_followers), ...]}
-    oldest first (the Q dollar growth inputs)."""
+    """{artist_id: [(captured_at, youtube_views, instagram_followers,
+    spotify_listeners, spotify_tracks), ...]} oldest first (the Q dollar
+    growth inputs). spotify_tracks is {track_id: streams} or None."""
+    import json
     out = {a: [] for a in artist_ids}
     if not artist_ids:
         return out
     marks = ", ".join("?" for _ in artist_ids)
     conn = connect()
     rows = conn.execute(
-        f"SELECT artist_id, captured_at, youtube_views, instagram_followers FROM snapshots "
-        f"WHERE (youtube_views IS NOT NULL OR instagram_followers IS NOT NULL) "
+        f"SELECT artist_id, captured_at, youtube_views, instagram_followers, "
+        f"spotify_listeners, spotify_tracks FROM snapshots "
+        f"WHERE (youtube_views IS NOT NULL OR instagram_followers IS NOT NULL "
+        f"OR spotify_listeners IS NOT NULL) "
         f"AND artist_id IN ({marks}) ORDER BY captured_at ASC",
         tuple(artist_ids),
     ).fetchall()
     conn.close()
     for r in rows:
+        tracks = None
+        if r["spotify_tracks"]:
+            try:
+                tracks = json.loads(r["spotify_tracks"])
+            except ValueError:
+                tracks = None
         out[r["artist_id"]].append(
-            (r["captured_at"], r["youtube_views"], r["instagram_followers"]))
+            (r["captured_at"], r["youtube_views"], r["instagram_followers"],
+             r["spotify_listeners"], tracks))
     return out
 
 
@@ -883,11 +930,12 @@ def pull_live():
         local.execute(
             "INSERT INTO snapshots (artist_id, captured_at, spotify_followers, spotify_popularity, "
             "youtube_subs, youtube_views, instagram_followers, instagram_views, "
-            "lastfm_listeners, lastfm_playcount) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "lastfm_listeners, lastfm_playcount, spotify_listeners, spotify_streams, spotify_tracks) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (ids[s["slug"]], s["captured_at"], s["spotify_followers"], s["spotify_popularity"],
              s["youtube_subs"], s["youtube_views"], s["instagram_followers"],
-             s.get("instagram_views"), s.get("lastfm_listeners"), s.get("lastfm_playcount")),
+             s.get("instagram_views"), s.get("lastfm_listeners"), s.get("lastfm_playcount"),
+             s.get("spotify_listeners"), s.get("spotify_streams"), s.get("spotify_tracks")),
         )
     for c in cache:
         local.execute(

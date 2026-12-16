@@ -12,7 +12,11 @@ prizes. Rules:
   API calls), with no end date:
       youtube_pct   = % change in YouTube channel views since the lock
       instagram_pct = % change in Instagram followers since the lock
-      growth        = average of the two (50/50; whichever exist)
+      From the week of Dec 15 2026 (SPOTIFY_FROM) also:
+      listeners_pct = % change in Spotify monthly listeners
+      streams_pct   = % change in all-time streams of their top songs
+                      (the same songs at both ends; spotify_stats.py)
+      growth        = average of those that exist (equal weights)
       value         = max(0, stake * (1 + BOOST * growth))
   refresh.py keeps snapshotting every past artist (once a day), so old
   picks keep moving. Shown on the site as "Q dollars" (Q$).
@@ -185,23 +189,52 @@ def pick_start(row, confirms):
     return start_for(row["user_id"], row["week_of"], confirms)
 
 
+# Spotify monthly listeners and top-song streams count toward picks that
+# start on or after this week's drop; earlier picks keep the YouTube +
+# Instagram formula they were played with.
+SPOTIFY_FROM = datetime(2026, 12, 15, tzinfo=PACIFIC)
+
+
+def _streams_pct(rows, lock):
+    """% change in all-time streams of the artist's top songs, counting only
+    songs listed at both ends (a song entering or leaving their top 10
+    would otherwise look like a jump)."""
+    pts = [(t, tr) for t, tr in rows if tr]
+    before = [p for p in pts if p[0] <= lock]
+    after = [p for p in pts if p[0] > lock]
+    start = before[-1] if before else (after[0] if after else None)
+    end = pts[-1] if pts else None
+    if not start or not end or end[0] <= start[0]:
+        return None
+    both = [k for k in start[1] if k in end[1]]
+    s0 = sum(start[1][k] for k in both)
+    if not both or not s0:
+        return None
+    return (sum(end[1][k] for k in both) - s0) / s0 * 100
+
+
 def growth(points, start, close):
     """Blended growth for one pick, from `start` (confirm or lock) to `close`
     (the latest daily close). points: [(captured_at, youtube_views,
-    instagram_followers)] oldest first. Returns (multiplier, status, detail).
+    instagram_followers, spotify_listeners, spotify_tracks)] oldest first.
+    Returns (multiplier, status, detail).
     status: "open" (hasn't started), "tracking" (no change to compare yet)
-    or "live". detail holds the raw youtube_pct / instagram_pct /
-    growth_pct (before the boost)."""
-    detail = {"youtube_pct": None, "instagram_pct": None, "growth_pct": None}
+    or "live". detail holds each raw % and growth_pct (before the boost)."""
+    detail = {"youtube_pct": None, "instagram_pct": None, "listeners_pct": None,
+              "streams_pct": None, "growth_pct": None}
     if close < start:
         return 1.0, "open", detail
     lock = start
-    rows = [(_parse(t), yt, ig) for t, yt, ig in points]
+    rows = [(_parse(p[0]),) + tuple(p[1:]) + (None,) * (5 - len(p)) for p in points]
     rows = [r for r in rows if r[0] <= close]
-    yt = _metric_pct([(t, v) for t, v, _ in rows if v], lock)
-    ig = _metric_pct([(t, v) for t, _, v in rows if v], lock)
-    found = [p for p in (yt, ig) if p is not None]
-    detail.update(youtube_pct=yt, instagram_pct=ig)
+    yt = _metric_pct([(r[0], r[1]) for r in rows if r[1]], lock)
+    ig = _metric_pct([(r[0], r[2]) for r in rows if r[2]], lock)
+    sl = ss = None
+    if start >= SPOTIFY_FROM:
+        sl = _metric_pct([(r[0], r[3]) for r in rows if r[3]], lock)
+        ss = _streams_pct([(r[0], r[4]) for r in rows], lock)
+    found = [p for p in (yt, ig, sl, ss) if p is not None]
+    detail.update(youtube_pct=yt, instagram_pct=ig, listeners_pct=sl, streams_pct=ss)
     if not found:
         return 1.0, "tracking", detail
     g = sum(found) / len(found)
@@ -244,7 +277,7 @@ def market(week_of=None, now=None):
     open_at = week_start(week_of)
     day_ago = now - timedelta(hours=24)
     stakes = [i for i in db.all_investments() if i["week_of"] == week_of]
-    times = sorted({_parse(t) for pts in series.values() for t, _, _ in pts if open_at < _parse(t) <= now})
+    times = sorted({_parse(t) for pts in series.values() for t, *_ in pts if open_at < _parse(t) <= now})
     marks = [open_at] + times
     out = []
     for a in artists:
@@ -307,7 +340,7 @@ def all_time(now=None):
         if open_at > now:
             continue  # a week that hasn't dropped yet
         days = {}
-        for t, _, _ in pts:
+        for t, *_ in pts:
             pt = _parse(t)
             if open_at < pt <= now:
                 days[pt.astimezone(PACIFIC).date()] = pt  # last snapshot each day
@@ -416,6 +449,8 @@ def week_state(user=None, week_of=None, now=None):
             "growth_pct": _r(detail["growth_pct"]),
             "youtube_pct": _r(detail["youtube_pct"]),
             "instagram_pct": _r(detail["instagram_pct"]),
+            "listeners_pct": _r(detail["listeners_pct"]),
+            "streams_pct": _r(detail["streams_pct"]),
             "change_pct": round((mult - 1) * 100, 1) if status == "live" else None,
             "status": status,
             "stake": stake,
@@ -538,7 +573,7 @@ def portfolio_history(user, now=None, artist_id=None):
 
     # When you started (your Q$ as put in), then a point at every snapshot
     # of your artists after that.
-    times = sorted({_parse(t) for a in series.values() for t, _, _ in a})
+    times = sorted({_parse(t) for a in series.values() for t, *_ in a})
     points = [point(first)] + [point(t) for t in times if first < t <= now]
     return {"points": points, **meta}
 

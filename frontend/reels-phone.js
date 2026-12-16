@@ -184,7 +184,7 @@
         if (k === i && onScreen) v.play().catch(() => {}); else v.pause();
       });
       const r = reels[i - off];
-      now.innerHTML = r ? `#${r.rank} · ${views(r.views)} views<small>${esc(r.posted || "")}</small>`
+      now.innerHTML = r ? `#${r.rank}${r.views ? ` · ${views(r.views)} views` : ""}<small>${esc(r.posted || "")}</small>`
         : `Top ${reels.length} reels<small>scroll down</small>`;
       up.disabled = i === 0;
       down.disabled = i === slides.length - 1;

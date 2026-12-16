@@ -329,7 +329,7 @@
         ${reels.map((r) => `
           <div class="fd-slide fd-reel${r.video ? " muted" : ""}" data-src="${esc(r.embed)}"${r.video ? ` data-video="${esc(r.video)}" data-poster="${esc(r.thumb || "")}"` : ""} aria-label="${esc(a.name)} reel #${r.rank}">
             ${r.thumb ? `<img class="fd-thumb" src="${esc(r.thumb)}" alt="" loading="lazy" decoding="async">` : ""}
-            <span class="fd-rank">#${r.rank} · ${short(r.views)} views</span>
+            <span class="fd-rank">#${r.rank}${r.views ? ` · ${short(r.views)} views` : ""}</span>
             ${r.video ? `<span class="fd-sound">🔊 Tap for sound</span>` : ""}
             <button class="fd-cover" type="button" aria-label="Play ${esc(a.name)} reel #${r.rank}"></button>
           </div>`).join("")}

@@ -138,12 +138,13 @@ MUSIC_REELS = {
     "elm-jack": ["De-F1S_MHDY", "DgA3-kJMEBz", "Dgfnju2RJd0", "DgiLNaux1pK", "DfvGKcnsNEi"],
     "mynameisntjmack": ["Df-SVeEyrQV", "DfYEHLLBnKj", "Dgf1z83yg9x", "DgE6WUQBWow", "Dfh-Lw0Bpf4"],
     # Week of Dec 15, from the owner's "Quigley Discovery" saved folder; each checked to
-    # play at /embed. Left out (only "Watch on Instagram"): Xella Red DgQm4MXPjeL,
-    # Reale Df1CPanOXFP, Elzzz DgWJkBeIzWI. Elzzz's last two are Travy's posts
+    # play at /embed. Xella Red DgQm4MXPjeL and Reale Df1CPanOXFP only show "Watch on
+    # Instagram" there, so they're last: a pick with no saved video gives its spot to
+    # the artist's most-viewed reel that has one. Left out: Elzzz DgWJkBeIzWI. Elzzz's last two are Travy's posts
     # (DIDITAGAIN with Elzzz), so they have no saved video of their own.
-    "xella-red": ["DesDsOmPCEs", "DfuvJ_qPWHj", "DUJDgyhjiiJ"],
+    "xella-red": ["DesDsOmPCEs", "DfuvJ_qPWHj", "DUJDgyhjiiJ", "DgQm4MXPjeL"],
     "victoria": ["Ddt1hMzAQWd", "DecT7pyADl_", "DfNezgigpUj", "Dfe_ijFA9DY", "DYXOB6-g1tk"],
-    "reale": ["DgYQp8htyF0", "DgyUHutTObM", "DgLzlNfAr_U", "DftDyfOOM22"],
+    "reale": ["DgYQp8htyF0", "DgyUHutTObM", "DgLzlNfAr_U", "DftDyfOOM22", "Df1CPanOXFP"],
     "paris-houston": ["DZMe1vjBS0F", "DfRM5YDh71e", "DZvTG-RPAts", "DfgBey8BQiY", "DfgCZUuAi97"],
     "elzzz": ["DfX1qz9x3r_", "DgD3Atzo93L", "DgRKgfFI0tk", "DZXw9JPt-BR", "DYz1jNlN2JG"],
 }

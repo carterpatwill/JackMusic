@@ -86,7 +86,7 @@ Browser ──POST /api/refresh─> FastAPI ──> refresh.py ──> Spotify +
   (about the music, and checked to play on other sites; Instagram blocks
   embedding reels that use licensed music). Only one reel plays at a time.
   `GET /api/artist/{slug}/top-reels`, saved data only. **Add 5 for each new
-  week's artists** (else they get their top 5 by views). A pick with no saved
+  week's artists** (else they get their top 5 by views; fewer than 5 picks are filled with their most-viewed reels that have a video). A pick with no saved
   video gives its spot to their most-viewed reel that has one. Profiles no longer
   show a reel box (removed Dec 2026, the owner didn't like it): the top has a
   flat Spotify player under the text, and the background video is the music
@@ -304,6 +304,16 @@ LIVE_APIS=1 python -m backend.refresh  # take a snapshot (spends quota)
 python -m backend.db --publish  # add seed.py's week, keep earlier weeks (archive)
 python -m backend.db --reseed   # wipe ALL weeks + stats, reseed current week only
 ```
+
+**Going live with a new week: the reels check is required.** After every push
+of a new week, run `.venv/bin/python -m backend.check_live` and fix
+everything it prints before calling the week live. It loads the live site
+like a visitor (no keys, no API calls) and checks, for each artist: 5 reels,
+each with a saved video and thumbnail that really open, no repeats, and the
+card + profile photos. New artists have no saved reel videos until the first
+live refresh after the push (within ~15 min while the server is up), and the
+site keeps API answers ~5 minutes, so re-run until it says "All reels and
+photos work." Also look at the homepage feed yourself.
 
 ## Protecting the free API allowances (read before touching any fetch code)
 

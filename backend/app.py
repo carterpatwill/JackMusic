@@ -254,6 +254,8 @@ def api_top_reels(slug: str):
         spare = sorted((p for p in posts if p.get("type") == "reel" and p.get("video")
                         and code_of(p) not in picked), key=lambda p: -(p.get("views") or 0))
         reels = [p if p.get("video") else (spare.pop(0) if spare else p) for p in reels]
+        # Fewer than 5 picks: their most-viewed reels with a video fill the rest.
+        reels += spare[:max(0, 5 - len(reels))]
     else:
         reels = [p for p in posts if p.get("type") == "reel" and p.get("views")]
     reels.sort(key=lambda p: -(p.get("views") or 0))
